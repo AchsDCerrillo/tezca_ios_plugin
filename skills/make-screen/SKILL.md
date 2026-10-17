@@ -70,6 +70,7 @@ struct <Screen>Content: View {                      // stateless: plain values +
 1. **Route:** add a case to `Packages/Sources/Navigation/Routes/<Feature>Route.swift` above `// tezca-ios:<feature>-routes`. Associated values must be `Hashable & Sendable`, e.g. `case detail(id: String)`.
 2. **Destination:** add a case in `<Feature>Destinations.view(for:)` above `// tezca-ios:<feature>-destinations`.
    - **Entry screen:** if this is the feature's entry screen, point `.root` at it and **delete `<Feature>PlaceholderScreen`**.
+   - **Other screens:** if it isn't the entry screen and `.root` is still a placeholder, keep the placeholder, add its own route, and make it reachable: push it from an existing screen, or (only when there's no other entry point yet) show it as the flow root in `AppRoots`. Say which you chose.
 3. **Flow root (if needed):** replace the placeholder in `AppFeature/AppRoots.swift` with `<Feature>Destinations.view(for: .root)`, plus `import <Feature>Feature` at the `// tezca-ios:feature-imports` marker.
 4. **DI:** check that every new data source, repository and use case is registered in `DI/Container+<Feature>.swift`.
 5. **App-wide wiring:** if the screen introduced sync handlers or database models, check they're registered in `AppBootstrap` / `AppDatabaseModels`.

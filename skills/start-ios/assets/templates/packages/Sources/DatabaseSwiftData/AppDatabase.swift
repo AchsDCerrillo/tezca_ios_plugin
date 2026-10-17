@@ -14,9 +14,17 @@ public final class AppDatabase: Sendable {
 
     public init(models: [any PersistentModel.Type], inMemory: Bool = false) throws {
         let schema = Schema(models)
-        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory)
-        container = try ModelContainer(for: schema, configurations: [configuration])
+        // In-memory stores get a unique name, and creation is serialized: building several
+        // ModelContainers concurrently (parallel test suites) can crash inside SwiftData.
+        let configuration = inMemory
+            ? ModelConfiguration(UUID().uuidString, schema: schema, isStoredInMemoryOnly: true)
+            : ModelConfiguration(schema: schema)
+        container = try Self.creationLock.withLock {
+            try ModelContainer(for: schema, configurations: [configuration])
+        }
     }
+
+    private static let creationLock = NSLock()
 
     /// Convenience for tests and previews.
     public static func inMemory(_ models: [any PersistentModel.Type]) -> AppDatabase {

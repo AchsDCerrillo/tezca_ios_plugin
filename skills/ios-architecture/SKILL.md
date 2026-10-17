@@ -16,7 +16,14 @@ DB (SwiftData/GRDB/CD) ───┴─► LocalDataSource ──┴─► Reposi
 
 Events flow back the other way. The Screen calls a ViewModel method, the ViewModel calls a use case, and the use case calls a repository. State only flows down.
 
-A complete feature built this way, which compiles and is tested, is in `assets/reference-feature/`. It's an offline-first notes list with a create form. When a skill says "follow the reference", open the matching file there and copy its shape.
+Compiled and tested reference code lives in `assets/` (see `assets/README.md`):
+- `reference-feature/`: an offline-first notes list, a create form and a paginated search.
+- `reference-auth/`: login with a Keychain session, a token provider and the launch flow.
+- `variants/`: GRDB and Core Data local data sources.
+
+When a skill says "follow the reference", open the matching file and copy its shape.
+
+**When you can't ask the user** (automation, evals, "just do it"), don't stop. Use the defaults each skill lists, invent nothing about external contracts that you can avoid, and list every assumption in your final message.
 
 ## 1. Project layout
 
@@ -58,7 +65,13 @@ Packages/Tests/<Name>FeatureTests/
 
 **Dependency rules.** A feature module may import Core, DesignSystem, Navigation, Networking, Database, KMPBridge, FactoryKit, and in KMP mode the SDK. **It never imports another feature.** To use another feature, navigate to its route (`router.push(.payments(.paywall))`); to share data, move the model or protocol down into Core. Only AppFeature imports every feature.
 
-**What a module exposes.** Inside a feature, everything is `internal` except `<Name>Destinations`, `<Name>Models` / `<Name>Migrations` and `<Name>Sync`, which AppFeature needs. Internal by default means a feature can be refactored without breaking anything else.
+**What a module exposes.** Inside a feature, everything is `internal` except what AppFeature needs:
+- `<Name>Destinations`
+- `<Name>Models` / `<Name>Migrations`
+- `<Name>Sync`
+- optionally one small **public facade** enum for app-wide services the feature owns, e.g. `OnboardingSession.hasSession()` / `.tokenProvider()` in `reference-auth`
+
+AppFeature calls the facade, never `Container.shared.<internalThing>` from another module, because those properties are internal and won't compile there. Internal by default means a feature can be refactored without breaking anything else.
 
 ## 2. Layers and naming
 
@@ -100,7 +113,9 @@ The packages compile in Swift 6 mode, so data races are compile errors. These ru
 - **Registrations.** Each module extends `Container` in its `DI/` file, with one computed property per type below the marker for its kind: `// tezca-ios:<feature>-datasources`, `-repositories`, `-usecases`.
 - **Scopes.** Repositories and local data sources that own state are `.singleton`. Everything else is unique, the default.
 - **ViewModels** aren't registered. Their `init` takes use cases with defaults: `init(observeNotes: ObserveNotesUseCase = Container.shared.observeNotesUseCase())`. Tests pass fakes directly, and screens just call `NoteListViewModel()`.
-- **App-wide overrides** go in `AppBootstrap.configure()` (marker `// tezca-ios:bootstrap-registrations`), for example `container.authTokenProvider.register { SessionTokenProvider(...) }`.
+- **App-wide overrides** go in `AppBootstrap.configure()` (marker `// tezca-ios:bootstrap-registrations`), for example `container.authTokenProvider.register { OnboardingSession.tokenProvider() }`.
+  - `register` keeps the scope declared on the original property, so don't append `.singleton`; it only produces an unused-result warning.
+- **Avoid DI cycles:** `apiClient` depends on `authTokenProvider`. A token provider must read the stored session directly (a local data source over `SecureStore`), never through a repository or anything else that needs `apiClient`. A cycle compiles fine but crashes at launch.
 
 ## 6. Offline-first data
 
@@ -110,6 +125,14 @@ This is the default for anything the user reads. It's skipped only when the user
 2. **Refresh** by fetching remote, then `local.replaceSynced(with:)` or `upsert`. Rows with local-only changes (`isPendingSync`) must survive a refresh.
 3. **Write locally first**, then enqueue `PendingOperation(kind: "<feature>.<action>", encoding: request)` on `SyncEngine`. A `SyncHandler` with the same `kind` replays it later and marks the row synced. The engine drains in order, retries, and drops an operation after 5 failures.
 4. **Offline isn't an error** for refreshes: `Refresh…UseCase` swallows `AppError.network(.offline)` so cached data stays on screen.
+5. **Operations the server keeps rejecting** are dropped after `maxAttempts`, and the engine calls `SyncHandler.discard(_:error:)`. Implement it to mark the row as failed (or roll it back) so the UI doesn't show "syncing" forever.
+6. **Server-assigned IDs:** prefer client-generated IDs that the API accepts. If the server assigns its own, `markSynced` must replace the local row with the server's row (delete the local ID, insert the server ID) inside one write, or the next refresh will show a duplicate.
+7. **Offline + paginated lists:**
+   - Cache every page you fetch by upserting.
+   - `refresh()` fetches page 1 and upserts, deleting only synced rows that are *newer* than the last item of page 1 and missing from it, so older cached pages survive.
+   - Pagination state (`page`, `hasMore`) lives in the ViewModel and comes from the remote response.
+
+Secrets (tokens, credentials) go in `SecureStore` (Core: `KeychainSecureStore`, `InMemorySecureStore` for tests), never in the database or UserDefaults.
 
 ## 7. Navigation
 
@@ -145,4 +168,5 @@ xcodebuild -project <App>.xcodeproj -scheme <Name>FeatureTests -destination 'pla
 ```
 
 - **Package tests.** Each test target has an autogenerated scheme with the same name. `swift build` on macOS won't work because the package is iOS-only.
+- **Faster failures:** add `-collect-test-diagnostics never` to `xcodebuild test`. Otherwise a crashing test spends minutes collecting diagnostics and looks hung.
 - **Markers.** If a `// tezca-ios:` marker is missing, add it back where this document describes it rather than editing around it, so the scripts keep working.

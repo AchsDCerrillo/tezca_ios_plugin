@@ -34,6 +34,13 @@ public struct PendingOperation: Codable, Identifiable, Sendable, Equatable {
 public protocol SyncHandler: Sendable {
     var kind: String { get }
     func perform(_ operation: PendingOperation) async throws
+    /// Called when the engine gives up on an operation (after `maxAttempts` failures).
+    /// Mark the local row as failed (or roll it back) so it doesn't stay "pending" forever.
+    func discard(_ operation: PendingOperation, error: any Error) async
+}
+
+public extension SyncHandler {
+    func discard(_ operation: PendingOperation, error: any Error) async {}
 }
 
 /// Persists the outbox. The default implementation stores JSON in Application Support,

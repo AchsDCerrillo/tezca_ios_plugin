@@ -22,8 +22,9 @@ Modules never import each other, so they can be built, tested and changed indepe
 
 3. **Run the script.** It is idempotent and never overwrites existing files:
    ```bash
-   python3 <skill-dir>/scripts/add_module.py --root <project-root> --name <name>
+   python3 <skill-dir>/scripts/add_module.py --root <project-root> --name <name> [--flow-root unauthenticated|authenticated]
    ```
+   `--flow-root` makes the feature's `.root` the first screen of that flow, replacing the placeholder in `AppRoots`. Use it for `onboarding` (unauthenticated) or the home feature (authenticated).
    It creates:
 
    | File | Content |
@@ -49,7 +50,7 @@ Modules never import each other, so they can be built, tested and changed indepe
    - Forgot password
 
    Also decide which flow the feature lives in:
-   - Onboarding is the root of the `.unauthenticated` flow: replace the `PlaceholderRootView` in `AppRoots.unauthenticated()` with `<Name>Destinations.view(for: .root)`, and make `AppBootstrap.initialFlow()` return `.unauthenticated` when there's no session.
+   - Onboarding is the root of the `.unauthenticated` flow: pass `--flow-root unauthenticated`. Once a session exists, make `AppBootstrap.initialFlow()` return `await OnboardingSession.hasSession() ? .authenticated : .unauthenticated` (see `../ios-architecture/assets/reference-auth/`).
    - Home is the root of `.authenticated`.
    - Anything else is pushed from another screen.
 

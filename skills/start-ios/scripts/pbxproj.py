@@ -25,8 +25,8 @@ def render_project(app_name: str, min_ios: str, team_id: str = "") -> str:
         "project", "mainGroup", "productsGroup", "appGroup", "configGroup", "packagesRef",
         "target", "product", "sources", "frameworks", "resources",
         "projConfigList", "targetConfigList",
-        "projLocal", "projDebug", "projRelease", "tgtLocal", "tgtDebug", "tgtRelease",
-        "xcLocal", "xcDev", "xcProd", "infoPlist",
+        "projDebug", "projRelease", "tgtDebug", "tgtRelease",
+        "xcDev", "xcProd", "infoPlist",
         "pkgRef", "pkgProduct", "pkgBuildFile",
     ]}
 
@@ -122,7 +122,6 @@ def render_project(app_name: str, min_ios: str, team_id: str = "") -> str:
 
 /* Begin PBXFileReference section */
 		{ids['product']} /* {a}.app */ = {{isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = {a}.app; sourceTree = BUILT_PRODUCTS_DIR; }};
-		{ids['xcLocal']} /* Local.xcconfig */ = {{isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Local.xcconfig; sourceTree = "<group>"; }};
 		{ids['xcDev']} /* Dev.xcconfig */ = {{isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Dev.xcconfig; sourceTree = "<group>"; }};
 		{ids['xcProd']} /* Prod.xcconfig */ = {{isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Prod.xcconfig; sourceTree = "<group>"; }};
 		{ids['infoPlist']} /* Info.plist */ = {{isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; }};
@@ -162,7 +161,6 @@ def render_project(app_name: str, min_ios: str, team_id: str = "") -> str:
 		{ids['configGroup']} /* Config */ = {{
 			isa = PBXGroup;
 			children = (
-				{ids['xcLocal']} /* Local.xcconfig */,
 				{ids['xcDev']} /* Dev.xcconfig */,
 				{ids['xcProd']} /* Prod.xcconfig */,
 				{ids['infoPlist']} /* Info.plist */,
@@ -263,13 +261,12 @@ def render_project(app_name: str, min_ios: str, team_id: str = "") -> str:
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
-{proj_cfg('projLocal', 'Local', True)}{proj_cfg('projDebug', 'Debug', True)}{proj_cfg('projRelease', 'Release', False)}{tgt_cfg('tgtLocal', 'Local', 'xcLocal', 'Local.xcconfig')}{tgt_cfg('tgtDebug', 'Debug', 'xcDev', 'Dev.xcconfig')}{tgt_cfg('tgtRelease', 'Release', 'xcProd', 'Prod.xcconfig')}/* End XCBuildConfiguration section */
+{proj_cfg('projDebug', 'Debug', True)}{proj_cfg('projRelease', 'Release', False)}{tgt_cfg('tgtDebug', 'Debug', 'xcDev', 'Dev.xcconfig')}{tgt_cfg('tgtRelease', 'Release', 'xcProd', 'Prod.xcconfig')}/* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
 		{ids['projConfigList']} /* Build configuration list for PBXProject "{a}" */ = {{
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				{ids['projLocal']} /* Local */,
 				{ids['projDebug']} /* Debug */,
 				{ids['projRelease']} /* Release */,
 			);
@@ -279,7 +276,6 @@ def render_project(app_name: str, min_ios: str, team_id: str = "") -> str:
 		{ids['targetConfigList']} /* Build configuration list for PBXNativeTarget "{a}" */ = {{
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				{ids['tgtLocal']} /* Local */,
 				{ids['tgtDebug']} /* Debug */,
 				{ids['tgtRelease']} /* Release */,
 			);
@@ -307,8 +303,18 @@ def render_project(app_name: str, min_ios: str, team_id: str = "") -> str:
 """
 
 
-def render_scheme(app_name: str, target_id: str, run_config: str, archive_config: str = "Release") -> str:
-    """Shared scheme so `xcodebuild -scheme` works without opening Xcode first."""
+def render_scheme(app_name: str, target_id: str, run_config: str, archive_config: str = "Release",
+                  environment: dict[str, str] | None = None) -> str:
+    """Shared scheme so `xcodebuild -scheme` works without opening Xcode first.
+
+    `environment` becomes launch-time environment variables (used by the Local scheme to point
+    a Debug build at a local server without a third build configuration)."""
+    env = ""
+    if environment:
+        entries = "".join(
+            f'         <EnvironmentVariable key = "{k}" value = "{v}" isEnabled = "YES">\n         </EnvironmentVariable>\n'
+            for k, v in environment.items())
+        env = f"      <EnvironmentVariables>\n{entries}      </EnvironmentVariables>\n"
     ref = f"""            <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "{target_id}"
@@ -331,7 +337,7 @@ def render_scheme(app_name: str, target_id: str, run_config: str, archive_config
       <BuildableProductRunnable runnableDebuggingMode = "0">
 {ref}
       </BuildableProductRunnable>
-   </LaunchAction>
+{env}   </LaunchAction>
    <ProfileAction buildConfiguration = "Release" shouldUseLaunchSchemeArgsEnv = "YES" savedToolIdentifier = "" useCustomWorkingDirectory = "NO" debugDocumentVersioning = "YES">
       <BuildableProductRunnable runnableDebuggingMode = "0">
 {ref}

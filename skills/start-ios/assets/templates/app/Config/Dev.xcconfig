@@ -1,4 +1,4 @@
-// Dev flavor. Values reach the app through Config/Info.plist → AppConfiguration.fromBundle().
+// Dev flavor (Debug configuration; the <App>Local scheme reuses it with env overrides). Values reach the app through Config/Info.plist → AppConfiguration.fromBundle().
 // "$()" stops xcconfig from treating "//" in URLs as a comment.
 APP_ENVIRONMENT = dev
 API_BASE_URL = __DEV_URL__

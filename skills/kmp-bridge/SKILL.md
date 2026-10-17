@@ -50,6 +50,7 @@ Both map errors to `AppError` through `KMPBridge.map(_:)`.
    - **One-shot calls:** `try await KMPBridge.first(sdk.invoke(...), as: User.self)`.
    - **Commands returning `Unit`:** `_ = try await KMPBridge.first(sdk.invoke(...), as: KotlinUnit.self)`.
 4. **DI:** register the wrapper in `Container+<Feature>.swift` like any use case. The ViewModel stays the standard one from `make-viewmodel`.
+5. **Testability:** Kotlin classes can't be faked from Swift. Hold the SDK call in a closure property with a default (`var source: @Sendable (Bool) -> AsyncThrowingStream<…> = { online in KMPBridge.stream(…) }`), and pass a fake closure in tests.
 
 ## Error mapping
 
@@ -102,13 +103,22 @@ Kotlin ViewModels own a `viewModelScope`, so call `clear()` when the screen goes
 - **Generic Kotlin classes** arrive as Objective-C lightweight generics: cast with `ResultStateSuccess<AnyObject>`, `Pagination<DeepDecibelsSDK.Playlist>`.
 - **`NativeFlow`** lives in `KMPNativeCoroutinesCore`, which the bridge imports. The SDK's own `KMP-NativeCoroutines` version must be compatible with the app's (`from: "1.0.0"` resolves fine with an SDK pinned at `exact: "1.0.0"`).
 
+## Offline behaviour of SDK flows
+
+SDK use cases like `getMyPlaylistsUseCaseV2(emitLocalValues:emitRemoteValues:)` combine cache and network in **one** flow. It emits the local value, then the remote value, and then finishes. A remote failure can arrive *after* the local values. In the ViewModel:
+- Keep the last content when the stream fails after emitting, and show an offline/error banner instead of the error screen. Only show `.error` when nothing was emitted.
+- Implement pull-to-refresh by restarting the stream (`loadID += 1`), since there's no separate refresh call.
+- If the SDK can't reach remote (no session, Firebase not configured) and the cache is empty, the flow may never emit. Use a timeout (`.task` + `Task.sleep` race) to fall back to `.empty` so the screen isn't stuck on a spinner.
+
 ## Initialization and upgrades
 
+- **Firebase-based SDKs** (DeepDecibelsSDK uses Firebase Auth) crash on the first remote call if Firebase isn't configured. Add the app's `GoogleService-Info.plist` to the app target, then call `FirebaseApp.configure()` in `AppBootstrap.configure()` **before** initializing the SDK.
 - **Initialization:** if the SDK needs it, initialize once in `AppBootstrap.configure()`:
   ```swift
   SDKInitializer.shared.initialize(configuration: SdkConfiguration(baseUrl: Container.shared.appConfiguration().baseURL.absoluteString))
   ```
   Add `@preconcurrency import <SDK>` to AppBootstrap; the AppFeature target already depends on KMPBridge.
+  - **Trailing slash:** `absoluteString` keeps the trailing slash of the flavor URL. Check what the SDK expects (Deep Decibels passes the host without a trailing slash) and trim with `.trimmingCharacters(in: CharacterSet(charactersIn: "/"))` if needed. A wrong slash produces `//path` URLs at runtime, not compile errors.
 - **Upgrade the SDK:**
   1. Change the `exact:` version in `Packages/Package.swift` and in `.tezca-ios.json`.
   2. Resolve, then build.

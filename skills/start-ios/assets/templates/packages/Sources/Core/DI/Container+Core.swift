@@ -10,6 +10,10 @@ public extension Container {
         self { NetworkConnectivityMonitor() }.singleton
     }
 
+    var secureStore: Factory<any SecureStore> {
+        self { KeychainSecureStore() }.singleton
+    }
+
     var pendingOperationStore: Factory<any PendingOperationStore> {
         self { FilePendingOperationStore() }.singleton
     }

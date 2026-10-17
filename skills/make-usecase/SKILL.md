@@ -39,26 +39,18 @@ A use case is one thing the product does: observe notes, log in, apply a coupon,
    ```
 
 ## Steps (KMP mode)
-The SDK use case already holds the business logic. The Swift wrapper only adapts it (read the `kmp-bridge` skill for the details of your bridge):
+The SDK use case already holds the business logic. The Swift wrapper only adapts it. **Copy the compiling example in the `kmp-bridge` skill** ("Wrap an SDK use case"). In short:
 
 ```swift
-import Core
-import KMPBridge
-@preconcurrency import <SDKModule>
-
-/// Streams the user's playlists from the SDK (local first, then remote).
-struct ObservePlaylistsUseCase: Sendable {
-    func callAsFunction(online: Bool) -> AsyncThrowingStream<[Playlist], any Swift.Error> {   // Swift.Error: SDKs may export `Error`
-        let sdk = PlaylistUseCasesFactory.shared.getMyPlaylistsUseCaseV2
-        return KMPBridge.stream(sdk.invoke(emitLocalValues: true, emitRemoteValues: online), as: [SDKPlaylist].self) {
-            $0.map(Playlist.init(sdk:))            // SDK models → Swift domain structs
-        }
-    }
+struct ObserveMyPlaylistsUseCase: Sendable {
+    // Kotlin defaults don't exist in Swift: pass every parameter. Generic Kotlin results
+    // arrive as e.g. Pagination<DeepDecibelsSDK.Playlist>; map them with `transform:`.
+    func callAsFunction(online: Bool) -> AsyncThrowingStream<[Playlist], any Swift.Error> { … KMPBridge.stream(…) { … } }
 }
 ```
 - **Swift domain models.** Map SDK classes into Swift domain structs (`Domain/Model/`) in an initializer `init(sdk:)`. ViewModels must not see Kotlin types, so they stay testable without the SDK.
 - **One-shot calls:** use `try await KMPBridge.first(sdk.invoke(...), as: X.self)`. With SKIE: `try await KMPBridge.call { try await sdk.invoke(...) }`.
-- **Testability:** take the SDK use case as an init parameter with a default value when you need to fake it in tests.
+- **Testability:** Kotlin classes can't be faked from Swift. Put the SDK call behind a closure property with a default, `var source: @Sendable (Bool) -> AsyncThrowingStream<[Playlist], any Swift.Error> = { online in … SDK … }`, so tests construct the use case with a fake closure.
 - **Map with `transform:`** instead of `.map` on the stream. `.map` returns an `AsyncMapSequence`, and use cases should always return `AsyncThrowingStream` so ViewModels look the same in both modes.
 
 ## Verify

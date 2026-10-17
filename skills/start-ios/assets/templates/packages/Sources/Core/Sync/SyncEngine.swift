@@ -4,8 +4,8 @@ import Foundation
 ///
 /// - Operations run strictly in creation order; the first failure stops the drain so a later
 ///   operation (e.g. "update note") never reaches the server before an earlier one ("create note").
-/// - Operations that keep failing are dropped after `maxAttempts` and logged, so one poisoned
-///   operation can't block the queue forever.
+/// - Operations that keep failing are dropped after `maxAttempts`, logged, and handed to the
+///   handler's `discard(_:error:)` so it can mark the local row as failed instead of pending.
 public actor SyncEngine {
     private let store: any PendingOperationStore
     private let connectivity: any ConnectivityMonitoring
@@ -69,6 +69,7 @@ public actor SyncEngine {
                     if operation.attempts >= maxAttempts {
                         AppLogger.sync.error("Dropping \(operation.kind, privacy: .public) after \(operation.attempts) attempts: \(String(describing: error), privacy: .public)")
                         try await store.remove(id: operation.id)
+                        await handler.discard(operation, error: error)
                     } else {
                         try await store.update(operation)
                     }

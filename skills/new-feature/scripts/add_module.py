@@ -62,6 +62,8 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--root", default=".", help="Project root containing .tezca-ios.json")
     p.add_argument("--name", required=True, help="Feature name, e.g. onboarding, user-profile, Payments")
+    p.add_argument("--flow-root", choices=["unauthenticated", "authenticated"],
+                   help="Make this feature's .root the first screen of that flow (e.g. onboarding → unauthenticated)")
     p.add_argument("--dry-run", action="store_true")
     a = p.parse_args()
 
@@ -143,7 +145,17 @@ def main() -> None:
         return re.sub(r"\n[ \t]*default:\n[ \t]*EmptyView\(\)\n", "\n", text)
 
     edit(app_feature / "AppDestinations.swift", patch_destinations, a.dry_run)
-    edit(app_feature / "AppBootstrap.swift", lambda t: add_import(t, app_feature / "AppBootstrap.swift"), a.dry_run)
+    if a.flow_root:
+        def patch_roots(text: str) -> str:
+            path = app_feature / "AppRoots.swift"
+            text = add_import(text, path)
+            pattern = rf"(//\s*tezca-ios:root-{a.flow_root}\s*\n)([ \t]*)PlaceholderRootView\(title: \"[^\"]*\"\)"
+            new_text, count = re.subn(pattern, rf"\1\2{name}Destinations.view(for: .root)", text)
+            if count == 0 and f"{name}Destinations.view(for: .root)" not in text:
+                print(f"  ! {a.flow_root} root is no longer a placeholder in {path}; left it unchanged")
+            return new_text
+
+        edit(app_feature / "AppRoots.swift", patch_roots, a.dry_run)
 
     # ---- config ------------------------------------------------------------------------------
     features = config.setdefault("features", [])

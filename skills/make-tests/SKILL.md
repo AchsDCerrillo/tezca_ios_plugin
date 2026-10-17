@@ -38,7 +38,10 @@ GRDB and Core Data DAO tests are in `../ios-architecture/assets/variants/*/`.
    ```bash
    xcodebuild -project <App>.xcodeproj -scheme <Feature>FeatureTests -destination 'platform=iOS Simulator,id=<SIM_ID>' test
    ```
-   The package is iOS-only, so `swift test` on macOS won't work. Every test target has an auto-generated scheme with its name.
+   - **Add `-collect-test-diagnostics never`**, so a crash fails in seconds instead of collecting diagnostics for minutes.
+   - The package is iOS-only, so `swift test` on macOS won't work. Every test target has an auto-generated scheme with its name.
+   - **In-memory databases:** `AppDatabase.inMemory` uses a unique store name and serializes container creation, so parallel suites are safe. If you build a `ModelContainer` yourself in a test, do the same.
+   - **Secrets:** use `InMemorySecureStore` (Core) instead of the Keychain in tests.
 5. **Bug fixes:** write the failing test first, watch it fail, then fix.
 
 ## Output

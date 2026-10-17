@@ -14,6 +14,7 @@ The remote data source is the only code that knows URLs and JSON shapes. Everyth
    - In KMP mode, check whether the SDK already offers this call. If it does, use `make-usecase` / `kmp-bridge` instead of duplicating the request in Swift.
    - If `"networking": false`, the Networking module is missing. Add it the way `start-ios` does (Alamofire dependency + `Networking` target from its templates) and add `"Networking"` to the feature target.
 2. **Collect the contract.** You need the method, the path (relative to the flavor's base URL), the query, the body, a response JSON sample, error responses, and whether auth is needed. If the user only described it loosely, ask for a sample response. Guessing field names produces DTOs that fail at runtime.
+   - **If you can't ask** (e.g. a write endpoint wasn't described), use the REST convention that mirrors the read contract, e.g. `POST <collection>` with the item's fields returning the item. Mark it with a `// ASSUMPTION:` comment on the endpoint case, and list it in your output.
 3. **Update, don't duplicate.** If `<Name>Endpoint.swift` / `<Name>RemoteDataSource.swift` already exist, add cases and methods to them instead of creating new files.
 
 ## Steps
@@ -41,10 +42,12 @@ The remote data source is the only code that knows URLs and JSON shapes. Everyth
    Add `import Networking` to that file if it's missing.
 
 ## Special cases
-- **Login / session:** the feature that owns the session (usually Onboarding) implements `AuthTokenProvider`:
-  - Store tokens in the Keychain, not UserDefaults.
-  - `refreshToken()` calls a refresh endpoint with `requiresAuth == false`.
-  - Register it in `AppBootstrap.configure()` with `container.authTokenProvider.register { … }.singleton`.
+- **Login / session:** follow `../ios-architecture/assets/reference-auth/` (compiled and tested). The feature that owns the session (usually Onboarding):
+  - stores it with a local data source over Core's `SecureStore` (Keychain)
+  - implements `AuthTokenProvider` reading that local data source **directly**: going through the repository creates an `apiClient → tokenProvider → repository → apiClient` cycle that crashes at launch
+  - exposes a public facade (`OnboardingSession.hasSession()`, `.tokenProvider()`)
+  - is registered in `AppBootstrap.configure()` with `container.authTokenProvider.register { OnboardingSession.tokenProvider() }` (no `.singleton`; the scope comes from Networking)
+  - `refreshToken()` calls a refresh endpoint with `requiresAuth == false`, or returns `false` when the API has none
 - **Pagination:** return a `Page<Item>` (Core) from the repository. The DTO carries `page`, `totalPages` or `next`.
 - **Multipart upload:** add a dedicated method to `APIClient` and `AlamofireAPIClient` that uses `session.upload(multipartFormData:)`, and keep the same error mapping. Don't build URLRequests by hand in features.
 - **Non-JSON or binary responses:** download to a file with Alamofire's `download` API, in a new `APIClient` method.

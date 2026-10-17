@@ -13,12 +13,12 @@ The deterministic work (files, `Package.swift`, the `.xcodeproj`, schemes) is do
 
 Look around first: is there already an `.xcodeproj` in the folder, an existing `Packages/` folder, or a `.tezca-ios.json`? If `.tezca-ios.json` exists, the project is already set up, so offer `new-feature` instead.
 
-Ask everything in one round, using AskUserQuestion when available, and suggest defaults so the user can just confirm:
+Ask everything in one round, using AskUserQuestion when available, and suggest defaults so the user can just confirm. If you can't ask, use the defaults in this list and state them:
 
 1. **App name**: a Swift identifier, e.g. `Kratos`. Also the display name if it differs.
 2. **Bundle id**: e.g. `com.acme.kratos`. Dev and Local get `.dev` / `.local` suffixes, so all three can be installed side by side.
 3. **Minimum iOS**: default **17.0**, which `@Observable`, SwiftData and `ContentUnavailableView` need. Lower versions aren't supported by these templates.
-4. **Base URLs** for Local / Dev / Prod.
+4. **Base URLs** for Local / Dev / Prod. The Local URL defaults to `http://localhost:8080/` plus the Dev path (e.g. `/v1/`).
 5. **App type**:
    - **Fully native**: the app owns its data layer.
      - Ask which **local database** to use: **SwiftData** (recommended, Apple-native, simplest), **Core Data** (mature, best for complex migrations or apps that already use it), **GRDB** (SQLite with SQL control, great performance and reactive queries), or **none**.
@@ -45,7 +45,12 @@ python3 <skill-dir>/scripts/scaffold.py --root <project-dir> --app-name Kratos -
   --local-url http://localhost:8080/v1/ --dev-url https://dev.api.kratos.com/v1/ --prod-url https://api.kratos.com/v1/ \
   [--display-name "Kratos Gym"] [--team-id ABCDE12345] [--extras kingfisher]
 ```
-- **What it creates:** `<App>.xcodeproj`, plus shared schemes `<App>` (Debug + Dev config), `<App>Local` and `<App>Prod` (Release + Prod config). It also writes `<App>/<App>App.swift`, `Config/`, `Packages/`, `.gitignore` and `.tezca-ios.json`.
+- **What it creates:** `<App>.xcodeproj` with two configurations (Debug → `Config/Dev.xcconfig`, Release → `Config/Prod.xcconfig`) and three shared schemes:
+  - `<App>` (Debug, Dev)
+  - `<App>Local` (Debug; launch environment variables `API_BASE_URL` / `APP_ENVIRONMENT` point it at the local server)
+  - `<App>Prod` (Release)
+
+  There's no custom "Local" configuration on purpose: Xcode builds local packages with Release settings under non-standard configuration names. It also writes `<App>/<App>App.swift`, `Config/`, `Packages/`, `.gitignore` and `.tezca-ios.json`.
 - **No pbxproj edits later:** the app folder is a *synchronized* group, so new files in it are picked up automatically, and every module is a target in `Packages/Package.swift`.
 
 **Existing project:**
@@ -95,7 +100,7 @@ Run with `--dry-run` first if you're unsure what it will write.
 
 Briefly describe:
 - the module map (from ios-architecture §1)
-- the three schemes / flavors and where base URLs live (`Config/*.xcconfig`)
+- the three schemes / flavors, and where base URLs live (`Config/Dev.xcconfig`, `Config/Prod.xcconfig`, and the `<App>Local` scheme's environment variables)
 - which database and bridge were chosen
 - the next step: `new-feature <name>` (e.g. `onboarding` for registration → login → home), then `make-screen`
 
@@ -109,6 +114,7 @@ These files are the shared infrastructure the other skills rely on. Extend them;
 | `Core/State/LoadState.swift` | `.loading / .content / .empty / .error` with `isLoading`, `value`, `error` |
 | `Core/Sync/SyncEngine.swift`, `PendingOperation.swift` | outbox for offline writes (ordered, retried, persisted as JSON) |
 | `Core/Sync/ChangeSignal.swift` | turns any DAO into an observable `AsyncThrowingStream` |
+| `Core/Config/SecureStore.swift` | Keychain-backed secrets store + `InMemorySecureStore` for tests |
 | `Core/Connectivity/ConnectivityMonitor.swift` | `NWPathMonitor` wrapper + `StaticConnectivityMonitor` for tests |
 | `Networking/AlamofireAPIClient.swift` | Alamofire session, JSON snake_case, auth interceptor with refresh, retry policy, `AppError` mapping, debug logging outside prod |
 | `Database/AppDatabase.swift` | one SwiftData `ModelContainer` / GRDB pool (or a per-feature `CoreDataStack`) |

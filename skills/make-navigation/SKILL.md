@@ -26,7 +26,7 @@ Navigation state lives in `Navigation` (`AppRoute`, `<Feature>Route`, `Router`, 
 **Login / logout:**
 - Read the navigator in the screen with `@Environment(AppNavigator.self) private var navigator`.
 - **After login:** `navigator.switchTo(.authenticated)`. **On logout:** clear the session (use case), then `navigator.switchTo(.unauthenticated)`. Switching resets both routers.
-- **Launch:** decide the first flow in `AppBootstrap.initialFlow()` below `// tezca-ios:initial-flow`, e.g. `if await Container.shared.hasSessionUseCase()() { return .authenticated }`. Keep the default.
+- **Launch:** decide the first flow in `AppBootstrap.initialFlow()` through the session feature's public facade, e.g. `return await OnboardingSession.hasSession() ? .authenticated : .unauthenticated` (see `../ios-architecture/assets/reference-auth/`). Feature `Container` properties are internal, so AppFeature can't call them directly.
 - **Expired session:** the screen that receives `AppError.unauthorized` from a refresh calls `navigator.switchTo(.unauthenticated)`, or `AppRootView` can observe a session stream.
 
 **Tabs (one stack per tab):**

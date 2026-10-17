@@ -118,7 +118,6 @@ def main() -> None:
         "__APP_NAME__": app,
         "__DISPLAY_NAME__": a.display_name or app,
         "__BUNDLE_ID__": a.bundle_id,
-        "__LOCAL_URL__": url_for_xcconfig(a.local_url),
         "__DEV_URL__": url_for_xcconfig(a.dev_url),
         "__PROD_URL__": url_for_xcconfig(a.prod_url),
         "__SDK_MODULE__": kmp_module or "",
@@ -243,8 +242,10 @@ def main() -> None:
             schemes = proj_dir / "xcshareddata" / "xcschemes"
             schemes.mkdir(parents=True, exist_ok=True)
             target_id = pbxproj.oid(app, "target")
-            for scheme, config in [(app, "Debug"), (f"{app}Local", "Local"), (f"{app}Prod", "Release")]:
-                (schemes / f"{scheme}.xcscheme").write_text(pbxproj.render_scheme(app, target_id, config))
+            (schemes / f"{app}.xcscheme").write_text(pbxproj.render_scheme(app, target_id, "Debug"))
+            (schemes / f"{app}Prod.xcscheme").write_text(pbxproj.render_scheme(app, target_id, "Release"))
+            (schemes / f"{app}Local.xcscheme").write_text(pbxproj.render_scheme(
+                app, target_id, "Debug", environment={"API_BASE_URL": a.local_url, "APP_ENVIRONMENT": "local"}))
             gitignore = root / ".gitignore"
             if not gitignore.exists():
                 gitignore.write_text(".DS_Store\nxcuserdata/\n*.xcuserstate\nDerivedData/\n.build/\n.swiftpm/\nPackages/.build/\n")
