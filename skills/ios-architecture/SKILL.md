@@ -19,6 +19,8 @@ Events flow back the other way. The Screen calls a ViewModel method, the ViewMod
 Compiled and tested reference code lives in `assets/` (see `assets/README.md`):
 - `reference-feature/`: an offline-first notes list, a create form and a paginated search.
 - `reference-auth/`: login with a Keychain session, a token provider and the launch flow.
+- `reference-offline-paged/`: an offline-first **paginated** list with offline creates. It shows `replaceFirstPage`, `refresh` returning `Page?`, `discard` → `syncFailed`, the server-ID swap, and syncing after reconnecting in tests.
+- `reference-kmp/`: a KMP SDK consumer. It shows `KMPSDK` init (Firebase only when its plist exists), the error mapping, a wrapper use case with a fakeable `source`, and a ViewModel for one local-then-remote SDK flow (banner, watchdog).
 - `variants/`: GRDB and Core Data local data sources.
 
 When a skill says "follow the reference", open the matching file and copy its shape.
@@ -30,8 +32,9 @@ When a skill says "follow the reference", open the matching file and copy its sh
 `.tezca-ios.json` at the project root records how `start-ios` set the project up. Read it first; it saves you asking the user again:
 
 ```json
-{ "appName": "Kratos", "mode": "native" | "kmp", "database": "swiftdata" | "grdb" | "coredata" | "none",
-  "networking": true, "packagesPath": "Packages", "features": ["Onboarding", "Notes"],
+{ "appName": "Kratos", "bundleId": "com.acme.kratos", "minIOS": "17.0",
+  "mode": "native" | "kmp", "database": "swiftdata" | "grdb" | "coredata" | "none",
+  "networking": true, "packagesPath": "Packages", "features": ["Onboarding", "Notes"], "extras": [],
   "kmp": { "product": "KratosSDK", "module": "KratosSDK", "bridge": "nativecoroutines" | "skie", "resultType": "ResultState", "exposes": "usecases" | "viewmodels" } }
 ```
 

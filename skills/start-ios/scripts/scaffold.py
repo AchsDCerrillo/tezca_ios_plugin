@@ -60,6 +60,9 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--kmp-bridge", choices=["nativecoroutines", "skie"], default="nativecoroutines")
     p.add_argument("--kmp-result-type", default="ResultState", help="Kotlin result wrapper exported to Swift")
     p.add_argument("--kmp-exposes", choices=["usecases", "viewmodels"], default="usecases")
+    p.add_argument("--kmp-link", action="append", default=[], metavar="URL|VERSION|PRODUCT[,PRODUCT]",
+                   help="Extra SPM products the SDK binary needs but its package forgets to declare, linked into KMPBridge. "
+                        "Repeatable. E.g. 'https://github.com/firebase/firebase-ios-sdk.git|12.0.0|FirebaseRemoteConfig'")
     p.add_argument("--existing-project", help="Path to an existing .xcodeproj to adapt instead of creating one")
     p.add_argument("--target", help="App target name in --existing-project (defaults to app name)")
     p.add_argument("--force", action="store_true", help="Overwrite an existing Packages/ folder")
@@ -148,6 +151,14 @@ def main() -> None:
             bridge_deps.append('.product(name: "KMPNativeCoroutinesAsync", package: "KMP-NativeCoroutines")')
             bridge_deps.append('.product(name: "KMPNativeCoroutinesCore", package: "KMP-NativeCoroutines")')
             bridge_deps.append('.product(name: "KMPNativeCoroutinesCombine", package: "KMP-NativeCoroutines")')
+        for link in a.kmp_link:
+            try:
+                url, version, products = link.split("|")
+            except ValueError:
+                sys.exit(f"--kmp-link must be URL|VERSION|PRODUCT[,PRODUCT], got '{link}'")
+            package_id = url.rstrip("/").split("/")[-1].removesuffix(".git")
+            deps.append(f'.package(url: "{url}", from: "{version}")')
+            bridge_deps += [f'.product(name: "{prod.strip()}", package: "{package_id}")' for prod in products.split(",")]
         core_targets.append(f'.target(name: "KMPBridge", dependencies: [{", ".join(bridge_deps)}])')
         appfeature_deps.append('"KMPBridge"')
     extras = [e.strip() for e in a.extras.split(",") if e.strip()]
@@ -266,7 +277,7 @@ def main() -> None:
         config["kmp"] = {
             "package": kmp_package, "product": a.kmp_product, "module": kmp_module,
             "url": a.kmp_url, "path": a.kmp_path, "version": a.kmp_version,
-            "bridge": a.kmp_bridge, "resultType": a.kmp_result_type, "exposes": a.kmp_exposes,
+            "bridge": a.kmp_bridge, "resultType": a.kmp_result_type, "exposes": a.kmp_exposes, "links": a.kmp_link,
         }
     if not a.dry_run:
         (root / ".tezca-ios.json").write_text(json.dumps(config, indent=2) + "\n")

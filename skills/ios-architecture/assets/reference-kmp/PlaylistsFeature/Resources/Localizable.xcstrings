@@ -1,0 +1,50 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "playlists.list.dismiss" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Dismiss" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Cerrar" } }
+      }
+    },
+    "playlists.list.empty" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "You don't have any playlists yet" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Aún no tienes playlists" } }
+      }
+    },
+    "playlists.list.private" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Private" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Privada" } }
+      }
+    },
+    "playlists.list.soundCount %lld" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld sound" } },
+              "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld sounds" } }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld sonido" } },
+              "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld sonidos" } }
+            }
+          }
+        }
+      }
+    },
+    "playlists.list.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "My playlists" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Mis playlists" } }
+      }
+    }
+  },
+  "version" : "1.0"
+}

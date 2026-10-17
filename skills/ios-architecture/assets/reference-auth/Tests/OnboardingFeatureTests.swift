@@ -11,12 +11,12 @@ struct OnboardingRemoteDataSourceTests {
         client.responses["POST auth/login"] = LoginResponseDTO.sample
         let remote = DefaultOnboardingRemoteDataSource(client: client)
 
-        let response = try await remote.login(LoginRequest(email: "ana@kratosgym.com", password: "secret"))
+        let response = try await remote.login(LoginRequest(email: "ana@example.com", password: "secret"))
 
         #expect(response == .sample)
         let endpoint = try #require(client.requests.first)
         #expect(endpoint.requiresAuth == false)
-        #expect(endpoint.body as? LoginRequest == LoginRequest(email: "ana@kratosgym.com", password: "secret"))
+        #expect(endpoint.body as? LoginRequest == LoginRequest(email: "ana@example.com", password: "secret"))
     }
 
     @Test func decodesContractJSON() throws {
@@ -40,7 +40,7 @@ struct AuthRepositoryTests {
         let local = InMemorySessionLocalDataSource()
         let repository = DefaultAuthRepository(remote: DefaultOnboardingRemoteDataSource(client: client), local: local)
 
-        let user = try await repository.login(email: "ana@kratosgym.com", password: "secret")
+        let user = try await repository.login(email: "ana@example.com", password: "secret")
 
         #expect(user == User(id: 1, name: "Ana"))
         #expect(await local.session == StoredSession(accessToken: "at", refreshToken: "rt", userID: 1, userName: "Ana"))
@@ -54,7 +54,7 @@ struct AuthRepositoryTests {
         let repository = DefaultAuthRepository(remote: DefaultOnboardingRemoteDataSource(client: client), local: local)
 
         await #expect(throws: AppError.network(.offline)) {
-            try await repository.login(email: "ana@kratosgym.com", password: "secret")
+            try await repository.login(email: "ana@example.com", password: "secret")
         }
         #expect(await local.session == nil)
     }
@@ -87,7 +87,7 @@ struct LoginUseCaseTests {
     @Test func rejectsEmptyPassword() async {
         let useCase = LoginUseCase(repository: FakeAuthRepository())
         await #expect(throws: AppError.validation(field: "password", reason: "empty")) {
-            try await useCase(email: "ana@kratosgym.com", password: "")
+            try await useCase(email: "ana@example.com", password: "")
         }
     }
 
@@ -95,14 +95,14 @@ struct LoginUseCaseTests {
         let repository = FakeAuthRepository()
         repository.result = .failure(.unauthorized)
         await #expect(throws: AppError.domain(code: LoginUseCase.invalidCredentials)) {
-            try await LoginUseCase(repository: repository)(email: "ana@kratosgym.com", password: "bad")
+            try await LoginUseCase(repository: repository)(email: "ana@example.com", password: "bad")
         }
     }
 
     @Test func trimsEmailBeforeCallingServer() async throws {
         let repository = FakeAuthRepository()
-        _ = try await LoginUseCase(repository: repository)(email: " ana@kratosgym.com ", password: "secret")
-        #expect(repository.logins.first?.email == "ana@kratosgym.com")
+        _ = try await LoginUseCase(repository: repository)(email: " ana@example.com ", password: "secret")
+        #expect(repository.logins.first?.email == "ana@example.com")
     }
 }
 
@@ -111,7 +111,7 @@ struct LoginUseCaseTests {
 struct LoginViewModelTests {
     @Test func successfulLoginEmitsUser() async {
         let vm = LoginViewModel(login: LoginUseCase(repository: FakeAuthRepository()))
-        vm.email = "ana@kratosgym.com"
+        vm.email = "ana@example.com"
         vm.password = "secret"
         #expect(vm.canSubmit)
 
@@ -126,7 +126,7 @@ struct LoginViewModelTests {
         let repository = FakeAuthRepository()
         repository.result = .failure(.unauthorized)
         let vm = LoginViewModel(login: LoginUseCase(repository: repository))
-        vm.email = "ana@kratosgym.com"
+        vm.email = "ana@example.com"
         vm.password = "bad"
 
         await vm.submit()
@@ -140,7 +140,7 @@ struct LoginViewModelTests {
         let repository = FakeAuthRepository()
         repository.result = .failure(.network(.offline))
         let vm = LoginViewModel(login: LoginUseCase(repository: repository))
-        vm.email = "ana@kratosgym.com"
+        vm.email = "ana@example.com"
         vm.password = "secret"
 
         await vm.submit()
@@ -157,7 +157,7 @@ struct LoginViewModelTests {
         await vm.submit()
         #expect(vm.emailError != nil)
 
-        vm.email = "ana@kratosgym.com"
+        vm.email = "ana@example.com"
         #expect(vm.emailError == nil)
     }
 }

@@ -42,6 +42,7 @@ GRDB and Core Data DAO tests are in `../ios-architecture/assets/variants/*/`.
    - The package is iOS-only, so `swift test` on macOS won't work. Every test target has an auto-generated scheme with its name.
    - **In-memory databases:** `AppDatabase.inMemory` uses a unique store name and serializes container creation, so parallel suites are safe. If you build a `ModelContainer` yourself in a test, do the same.
    - **Secrets:** use `InMemorySecureStore` (Core) instead of the Keychain in tests.
+   - **"Syncs later" tests:** `StaticConnectivityMonitor` is fixed. Enqueue with an offline `SyncEngine`, then create an online `SyncEngine` over the **same** `InMemoryPendingOperationStore` and call `drain()`. See `reference-offline-paged/Tests`.
 5. **Bug fixes:** write the failing test first, watch it fail, then fix.
 
 ## Output

@@ -68,8 +68,10 @@ python3 <skill-dir>/scripts/scaffold.py --root <project-dir> --app-name Kratos -
 ```bash
 python3 <skill-dir>/scripts/scaffold.py ... --mode kmp \
   --kmp-url https://github.com/acme/kratos-sdk-spm --kmp-version 1.4.0 --kmp-product KratosSDK \
-  --kmp-bridge nativecoroutines --kmp-result-type ResultState --kmp-exposes usecases [--networking no --database none]
+  --kmp-bridge nativecoroutines --kmp-result-type ResultState --kmp-exposes usecases [--networking no --database none] \
+  [--kmp-link 'https://github.com/firebase/firebase-ios-sdk.git|12.0.0|FirebaseRemoteConfig']
 ```
+`--kmp-link URL|VERSION|PRODUCT[,PRODUCT]` (repeatable) links native SPM products that the SDK binary uses but its package doesn't declare. DeepDecibelsSDK 1.4.0 needs the Firebase line above. Without it the first build fails with `Undefined symbols _OBJC_CLASS_$_FIR…`.
 In KMP mode the scaffold creates `KMPBridge` instead of Networking and Database, unless you pass `--networking yes` / `--database …`.
 
 **Find the KMP names in the SDK's `Package.swift`.** The product (`--kmp-product`, e.g. `DeepDecibelsSDKWrapper`) is often different from the module you import (`--kmp-module`, the binary target, e.g. `DeepDecibelsSDK`).

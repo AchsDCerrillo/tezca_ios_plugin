@@ -86,5 +86,5 @@ struct LoginContent: View {
 }
 
 #Preview("Submitting") {
-    LoginContent(email: .constant("ana@kratosgym.com"), password: .constant("secret"), emailError: nil, passwordError: nil, isSubmitting: true, canSubmit: false, onSubmit: {})
+    LoginContent(email: .constant("ana@example.com"), password: .constant("secret"), emailError: nil, passwordError: nil, isSubmitting: true, canSubmit: false, onSubmit: {})
 }

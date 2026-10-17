@@ -21,7 +21,7 @@ Both map errors to `AppError` through `KMPBridge.map(_:)`.
 1. **Find it.** Search the SDK's factories (e.g. `PlaylistUseCasesFactory.shared.getMyPlaylistsUseCaseV2` in Deep Decibels) or the generated header `DeepDecibelsSDK.framework/Headers/*.h`.
    - **Read the Kotlin signature.** Default arguments don't exist in Swift, so you must pass every parameter, and Kotlin `Int` becomes `Int32`.
    - **Prefer current versions.** If the SDK has `UseCase` and `UseCaseV2`, use the newest one.
-2. **Domain model.** Create a Swift model in `Domain/Model/` with `init(sdk:)`:
+2. **Domain model.** Create a Swift model in `Domain/Model/` with `init(sdk:)`. It can share the SDK's name (`Playlist`), because local types shadow imported ones, but always refer to the SDK type fully qualified (`DeepDecibelsSDK.Playlist`):
    - Convert `KotlinInt?` with `.intValue`.
    - Convert Kotlin `List<T>` (an `NSArray`) with `as? [T] ?? []`.
    - Kotlin `Long` arrives as `Int64`.
@@ -99,7 +99,9 @@ Kotlin ViewModels own a `viewModelScope`, so call `clear()` when the screen goes
 
 ## Gotchas found on a real SDK (DeepDecibelsSDK)
 - **Product name ≠ module name.** Read the SDK repo's `Package.swift`: the product you depend on (`DeepDecibelsSDKWrapper`) can differ from the module you `import` (`DeepDecibelsSDK`, the binary target). Set both in `.tezca-ios.json` → `kmp.product` / `kmp.module`, which `start-ios` does with `--kmp-product` / `--kmp-module`.
-- **Missing transitive native dependencies.** "Undefined symbols `_OBJC_CLASS_$_FIR…`" means the XCFramework uses a native library that the SDK's Swift package doesn't declare. DeepDecibelsSDK 1.4.0 needs `FirebaseRemoteConfig`. Add the missing SPM product to the `KMPBridge` target, and fix the SDK's `Package.swift` so other apps don't hit it.
+- **Missing transitive native dependencies.** "Undefined symbols `_OBJC_CLASS_$_FIR…`" means the XCFramework uses a native library that the SDK's Swift package doesn't declare. DeepDecibelsSDK 1.4.0 needs `FirebaseRemoteConfig`.
+  - Pass `--kmp-link 'https://github.com/firebase/firebase-ios-sdk.git|12.0.0|FirebaseRemoteConfig'` to `start-ios`, or add the product to `KMPBridge` by hand.
+  - Fix the SDK's `Package.swift` so other apps don't hit it.
 - **Generic Kotlin classes** arrive as Objective-C lightweight generics: cast with `ResultStateSuccess<AnyObject>`, `Pagination<DeepDecibelsSDK.Playlist>`.
 - **`NativeFlow`** lives in `KMPNativeCoroutinesCore`, which the bridge imports. The SDK's own `KMP-NativeCoroutines` version must be compatible with the app's (`from: "1.0.0"` resolves fine with an SDK pinned at `exact: "1.0.0"`).
 
@@ -111,6 +113,9 @@ SDK use cases like `getMyPlaylistsUseCaseV2(emitLocalValues:emitRemoteValues:)` 
 - If the SDK can't reach remote (no session, Firebase not configured) and the cache is empty, the flow may never emit. Use a timeout (`.task` + `Task.sleep` race) to fall back to `.empty` so the screen isn't stuck on a spinner.
 
 ## Initialization and upgrades
+
+Compiled reference: `../ios-architecture/assets/reference-kmp/`. `KMPBridge/KMPSDK.swift` keeps the SDK and Firebase setup at the edge, and `AppBootstrap` only calls `KMPSDK.initialize(baseURL:)`. Gate `emitRemoteValues` on `connectivity.isConnected && KMPSDK.canReachRemote` so a missing Firebase config degrades to cache-only instead of crashing.
+
 
 - **Firebase-based SDKs** (DeepDecibelsSDK uses Firebase Auth) crash on the first remote call if Firebase isn't configured. Add the app's `GoogleService-Info.plist` to the app target, then call `FirebaseApp.configure()` in `AppBootstrap.configure()` **before** initializing the SDK.
 - **Initialization:** if the SDK needs it, initialize once in `AppBootstrap.configure()`:

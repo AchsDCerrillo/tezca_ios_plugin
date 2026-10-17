@@ -160,13 +160,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sign in to continue training with Kratos."
+            "value": "Sign in to continue."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inicia sesión para seguir entrenando con Kratos."
+            "value": "Inicia sesión para continuar."
           }
         }
       }

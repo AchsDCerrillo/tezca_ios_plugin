@@ -13,8 +13,11 @@ This is the orchestrator. It decides which layers the screen needs, builds the m
 - `NoteSearchScreen`: searchable paginated list
 
 ## 1. Understand the screen
+**Shortcut for login / register / session screens:** start from `../ios-architecture/assets/reference-auth/`. It's remote-only, so skip make-database and the outbox. Adapt its files to the user's contract instead of reading every make-* skill, then wire `AppBootstrap` as its `AppFeature/AppBootstrap.swift` shows: the token provider registration and `initialFlow()`. `--flow-root` only updates `AppRoots`.
+
 - **Gather inputs.** Collect what the screen shows, user actions, the data contract (endpoint + JSON sample), offline needs, where it's reached from (push, sheet, root of a flow or tab) and where it goes next. If there's a Figma link or screenshot, use it, mapping colors and fonts to theme tokens (never to literals).
 - **Check the config.** Read `.tezca-ios.json`. Pick the feature module and create it with `new-feature` if it's missing.
+- **Choose the module.** If the user names a feature, use it. Otherwise put the screen in the existing feature that owns the data, or create a feature with `new-feature` when it's a new product area, and say which you chose.
 - **Look for existing code.** Search for existing pieces (use cases, repository methods, DTOs) before creating new ones. An "update the X screen" request edits in place.
 
 ## 2. Build the layers (skip what exists)
@@ -59,12 +62,12 @@ struct <Screen>Content: View {                      // stateless: plain values +
 
 **UI rules:**
 - **Theme:** use `theme.colors/spacing/typography/radius` only. Reuse `StateView`, `EmptyStateView`, `PrimaryButton` and `AppTextField`. Add a component to DesignSystem only if two features will use it.
-- **Forms:** use `$viewModel.field` bindings, `.disabled(!viewModel.canSubmit)`, and `PrimaryButton(isLoading:)`. Show errors with `.alert(…, presenting: viewModel.error)`. React to the result with `.onChange(of: viewModel.result)` (dismiss, push, or `navigator.switchTo(.authenticated)` after login).
+- **Forms:** read `@Environment(AppNavigator.self) private var navigator` for flow switches and `@Environment(Router.self) private var router` for push/dismiss. Use `$viewModel.field` bindings, `.disabled(!viewModel.canSubmit)`, and `PrimaryButton(isLoading:)`. Show errors with `.alert(…, presenting: viewModel.error)`. React to the result with `.onChange(of: viewModel.result)` (dismiss, push, or `navigator.switchTo(.authenticated)` after login).
 - **Lists:** use `List`/`LazyVStack` with stable `id`s, `.refreshable` for pull-to-refresh, and `.searchable(text: $viewModel.query)` + `.task(id: viewModel.query)` for search.
 - **Accessibility:** icon-only buttons get a `Label` or `.accessibilityLabel`. Support Dynamic Type through theme fonts, and avoid fixed heights for text.
 - **Naming:** don't name a property `body` in a View; use `text` or `content`.
 
-**Strings.** Add every visible string to `Resources/Localizable.xcstrings` as `<feature>.<screen>.<element>`, with `en` plus every language already present in the catalog. Use `Text("key", bundle: .module)` / `String(localized: "key", bundle: .module)`.
+**Strings.** Add every visible string to `Resources/Localizable.xcstrings` as `<feature>.<screen>.<element>`, with `en` plus every language already present in the app (check the other catalogs; DesignSystem ships `en` + `es`). Use `Text("key", bundle: .module)` / `String(localized: "key", bundle: .module)`.
 
 ## 4. Wire it
 1. **Route:** add a case to `Packages/Sources/Navigation/Routes/<Feature>Route.swift` above `// tezca-ios:<feature>-routes`. Associated values must be `Hashable & Sendable`, e.g. `case detail(id: String)`.
