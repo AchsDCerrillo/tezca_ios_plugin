@@ -42,23 +42,87 @@ Everything in `skills/start-ios/assets/templates` and `skills/ios-architecture/a
 
 ### Claude Code (marketplace)
 
+Choose a scope first:
+
+| Scope | Who gets the plugin | Where it's recorded |
+|---|---|---|
+| `user` (default) | you, in every project on this machine | `~/.claude/settings.json` |
+| `project` | everyone who clones the repo (commit the file) | `<repo>/.claude/settings.json` |
+| `local` | only you, only in this repo (not committed) | `<repo>/.claude/settings.local.json` |
+
+**User scope** (all your projects):
 ```bash
 claude plugin marketplace add https://github.com/AchsDCerrillo/tezca_ios_plugin.git
 claude plugin install tezca-ios-development@tezca-ios-marketplace
 ```
-Or from a local clone: `claude plugin marketplace add /path/to/iOS-plugin`.
 
-Skills appear as `/tezca-ios-development:start-ios`, `/tezca-ios-development:make-screen`, and so on. They also trigger on their own when you describe the task.
+**Project scope** (shared with your team). Run these from the root of your iOS repo:
+```bash
+cd ~/code/MyApp
+claude plugin marketplace add https://github.com/AchsDCerrillo/tezca_ios_plugin.git --scope project
+claude plugin install tezca-ios-development@tezca-ios-marketplace --scope project
+git add .claude/settings.json && git commit -m "Add tezca-ios-development plugin"
+```
+When teammates open the repo in Claude Code and trust it, they're prompted to install the plugin.
+
+**Local scope** (just you, just this repo). Run these from the root of your iOS repo:
+```bash
+cd ~/code/MyApp
+claude plugin marketplace add https://github.com/AchsDCerrillo/tezca_ios_plugin.git --scope local
+claude plugin install tezca-ios-development@tezca-ios-marketplace --scope local
+```
+
+**Install from a local clone** instead of GitHub (handy while developing the plugin). This works with any of the scopes above:
+```bash
+git clone https://github.com/AchsDCerrillo/tezca_ios_plugin.git ~/ai-plugins/iOS-plugin
+claude plugin marketplace add ~/ai-plugins/iOS-plugin
+claude plugin install tezca-ios-development@tezca-ios-marketplace
+```
+Use a local path only for `user` or `local` scope: teammates won't have your path.
+
+**Update, check, or remove** (pass the same `--scope` you installed with):
+```bash
+claude plugin marketplace update tezca-ios-marketplace                         # fetch the latest version
+claude plugin update tezca-ios-development@tezca-ios-marketplace [--scope project]
+claude plugin list                                                             # see what's installed and where
+claude plugin uninstall tezca-ios-development@tezca-ios-marketplace [--scope project]
+claude plugin marketplace remove tezca-ios-marketplace                         # optional: drop the marketplace too
+```
+
+Restart Claude Code after installing or updating. Skills appear as `/tezca-ios-development:start-ios`, `/tezca-ios-development:make-screen`, and so on. They also trigger on their own when you describe the task.
+
+The installer script below can do the Claude Code steps too: `./install-skills.sh --agents claude-plugin --scope user|project`.
 
 ### Codex, Cursor, Gemini CLI, Antigravity, Copilot, OpenCode (and Claude Code)
 
+Clone the repo once, then run the installer from it:
 ```bash
-./install-skills.sh                                              # interactive
-./install-skills.sh --scope project --agents all --project-dir ~/code/MyApp
-./install-skills.sh --scope user --agents codex,cursor,gemini,antigravity
-./install-skills.sh --uninstall --scope project --agents all --project-dir .
-./install-skills.sh --list-agents
+git clone https://github.com/AchsDCerrillo/tezca_ios_plugin.git ~/ai-plugins/iOS-plugin
+cd ~/ai-plugins/iOS-plugin
+./install-skills.sh --list-agents        # codex, opencode, gemini, antigravity, copilot, cursor, openclaw, claude-plugin, claude
+./install-skills.sh                      # interactive: asks scope, project folder and agents
 ```
+
+**User scope** (every project on this machine):
+```bash
+./install-skills.sh --scope user --agents codex,cursor,gemini,antigravity,copilot,opencode
+```
+
+**Project scope** (one repo; commit the skills to share them with your team):
+```bash
+./install-skills.sh --scope project --agents all --project-dir ~/code/MyApp
+cd ~/code/MyApp && git add .agents .claude && git commit -m "Add tezca-ios skills"
+```
+At project scope, every agent except Claude reads one shared copy in `.agents/skills/`.
+
+**Preview, update, uninstall:**
+```bash
+./install-skills.sh --dry-run --scope user --agents all       # show what would be written
+git pull && ./install-skills.sh --scope user --agents all --yes   # update to the latest skills
+./install-skills.sh --uninstall --scope project --agents all --project-dir ~/code/MyApp
+```
+
+Restart the agent after installing. Gemini CLI may need Agent Skills enabled in its settings.
 
 Where the skills go:
 
