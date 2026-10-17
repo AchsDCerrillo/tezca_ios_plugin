@@ -1,0 +1,6 @@
+// Prod flavor. Values reach the app through Config/Info.plist → AppConfiguration.fromBundle().
+// "$()" stops xcconfig from treating "//" in URLs as a comment.
+APP_ENVIRONMENT = prod
+API_BASE_URL = __PROD_URL__
+PRODUCT_BUNDLE_IDENTIFIER = __BUNDLE_ID__
+APP_DISPLAY_NAME = __DISPLAY_NAME__

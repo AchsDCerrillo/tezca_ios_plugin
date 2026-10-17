@@ -1,0 +1,52 @@
+{
+  "skill_name": "tezca-ios-development",
+  "evals": [
+    {
+      "id": 1,
+      "name": "native-onboarding-login",
+      "skills": ["start-ios", "new-feature", "make-screen", "make-api", "make-usecase", "make-viewmodel", "make-navigation"],
+      "prompt": "Create a new iOS app called Kratos (bundle com.neutronsolutions.kratos) in an empty folder. Native app, SwiftData for local storage, dev API https://dev.api.kratosgym.com/v1/ and prod https://api.kratosgym.com/v1/. Then create an onboarding feature with a login screen: POST auth/login with {\"email\",\"password\"} returns {\"access_token\":\"..\",\"refresh_token\":\"..\",\"user\":{\"id\":1,\"name\":\"Ana\"}}; 401 means wrong credentials. Don't do the login offline. Login is the first screen when there's no session and after login go to the authenticated flow.",
+      "expected_output": "Project scaffolded (Packages/ with Core, Networking, Database, DesignSystem, Navigation, AppFeature; .tezca-ios.json mode native/swiftdata); OnboardingFeature module with AuthEndpoint + DTOs + remote data source, remote-only AuthRepository, LoginUseCase with email/password validation, LoginViewModel (form variant), LoginScreen + Content + previews, strings in the module xcstrings, .root mapped to login, AppRoots.unauthenticated shows it, initialFlow returns .unauthenticated without session, navigator.switchTo(.authenticated) after login; app builds.",
+      "files": [],
+      "assertions": [
+        ".tezca-ios.json exists with mode native and database swiftdata, and features contains Onboarding",
+        "xcodebuild build of the app scheme succeeds on an iOS simulator",
+        "LoginViewModel is @MainActor @Observable and depends only on use cases (no repository/data source/Alamofire import)",
+        "The login endpoint has requiresAuth == false",
+        "No Login entity/DAO was created (remote-only repository)",
+        "Login screen strings live in Packages/Sources/OnboardingFeature/Resources/Localizable.xcstrings",
+        "OnboardingPlaceholderScreen was removed and .root maps to the login screen",
+        "After a successful login the screen calls navigator.switchTo(.authenticated)"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "offline-list-with-tests",
+      "skills": ["make-screen", "make-api", "make-database", "make-repository", "make-usecase", "make-viewmodel", "make-tests"],
+      "prompt": "In this project (already set up with start-ios, native + SwiftData, and it has a UserProfile feature) add a workout history screen. GET workouts?page=1 returns {\"items\":[{\"id\":\"10\",\"title\":\"Leg day\",\"duration_minutes\":55,\"performed_at\":\"2026-10-01T18:30:00Z\"}],\"page\":1,\"total_pages\":3}. It has to work offline, support pull to refresh, and the user can add a workout while offline that syncs later. Add tests for the API, the DAO, the repository and the ViewModel.",
+      "expected_output": "Workout DTO/endpoint/remote DS, WorkoutEntity @Model + DAO + local DS registered in AppDatabaseModels, offline-first repository (observe local, refresh with replaceSynced, create local-first + PendingOperation + SyncHandler registered in AppBootstrap), Observe/Refresh/Create use cases, list + form ViewModels, screens with .refreshable, route + destination; Swift Testing suites pass via xcodebuild test.",
+      "files": ["setup: run start-ios scaffold (native, swiftdata) and new-feature user-profile in an empty folder first"],
+      "assertions": [
+        "AppDatabaseModels.swift lists UserProfileModels.all",
+        "Repository observe reads from the local data source; refresh writes into it keeping pending rows",
+        "Creating a workout enqueues a PendingOperation and a SyncHandler is registered in AppBootstrap",
+        "xcodebuild test -scheme UserProfileFeatureTests succeeds with tests for API, DAO, repository and ViewModel",
+        "xcodebuild build of the app scheme succeeds"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "kmp-usecase-wrapper",
+      "skills": ["start-ios", "new-feature", "kmp-bridge", "make-usecase", "make-viewmodel", "make-screen"],
+      "prompt": "Set up a new iOS app DdLite (com.deepdecibels.lite) that consumes our KMP SDK https://github.com/AchsDCerrillo/deepdecibelsSwiftPackage version 1.4.0 (KMP-NativeCoroutines, ResultState wrapper, only use cases are exposed). Create a playlists feature with a screen that lists the user's playlists using PlaylistUseCasesFactory.shared.getMyPlaylistsUseCaseV2 (local first, remote when online).",
+      "expected_output": "KMP-mode scaffold with KMPBridge (product DeepDecibelsSDKWrapper, module DeepDecibelsSDK), PlaylistsFeature with Swift Playlist domain model (init(sdk:)), ObserveMyPlaylistsUseCase wrapper via KMPBridge.stream with transform, PlaylistListViewModel/Screen without SDK imports, app builds (adding FirebaseRemoteConfig if the linker asks for it).",
+      "files": [],
+      "assertions": [
+        ".tezca-ios.json has mode kmp with kmp.product DeepDecibelsSDKWrapper and kmp.module DeepDecibelsSDK",
+        "The ViewModel and Screen files do not import DeepDecibelsSDK",
+        "The wrapper use case uses KMPBridge and maps SDK playlists to a Swift domain struct",
+        "xcodebuild build of the app scheme succeeds"
+      ]
+    }
+  ]
+}

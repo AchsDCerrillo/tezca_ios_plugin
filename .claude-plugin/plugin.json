@@ -1,0 +1,11 @@
+{
+  "name": "tezca-ios-development",
+  "version": "0.1.0",
+  "description": "SwiftUI iOS development with multimodule MVVM: set up a project (local SPM package modules, Alamofire, SwiftData/Core Data/GRDB, Factory DI, NavigationStack router, Swift 6 @Observable ViewModels, Local/Dev/Prod flavors) natively or on top of a Kotlin Multiplatform SDK, then grow it layer by layer: feature modules, APIs, DAOs, offline-first repositories with an outbox, use cases, ViewModels, screens, navigation and tests.",
+  "author": {
+    "name": "AchsDCerrillo",
+    "email": "achscerrillo@gmail.com"
+  },
+  "license": "MIT",
+  "keywords": ["ios", "swiftui", "swift", "mvvm", "spm", "alamofire", "swiftdata", "coredata", "grdb", "factory", "kmp", "kotlin-multiplatform", "offline-first"]
+}

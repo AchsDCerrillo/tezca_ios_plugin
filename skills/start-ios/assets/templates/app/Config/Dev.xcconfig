@@ -1,0 +1,6 @@
+// Dev flavor. Values reach the app through Config/Info.plist → AppConfiguration.fromBundle().
+// "$()" stops xcconfig from treating "//" in URLs as a comment.
+APP_ENVIRONMENT = dev
+API_BASE_URL = __DEV_URL__
+PRODUCT_BUNDLE_IDENTIFIER = __BUNDLE_ID__.dev
+APP_DISPLAY_NAME = __DISPLAY_NAME__ Dev

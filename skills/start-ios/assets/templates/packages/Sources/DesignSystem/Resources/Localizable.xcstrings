@@ -1,0 +1,54 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "action.retry" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Try again" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Reintentar" } }
+      }
+    },
+    "error.generic" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Something went wrong. Please try again." } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Algo salió mal. Inténtalo de nuevo." } }
+      }
+    },
+    "error.notFound" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "We couldn't find what you were looking for." } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "No encontramos lo que buscabas." } }
+      }
+    },
+    "error.offline" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "You're offline. Check your connection." } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Estás sin conexión. Revisa tu internet." } }
+      }
+    },
+    "error.timeout" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The request took too long." } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "La solicitud tardó demasiado." } }
+      }
+    },
+    "error.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Something went wrong" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Algo salió mal" } }
+      }
+    },
+    "error.unauthorized" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Your session expired. Please sign in again." } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Tu sesión expiró. Vuelve a iniciar sesión." } }
+      }
+    },
+    "state.empty" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Nothing here yet" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Aún no hay nada aquí" } }
+      }
+    }
+  },
+  "version" : "1.0"
+}

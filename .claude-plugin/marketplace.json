@@ -1,0 +1,18 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "tezca-ios-marketplace",
+  "description": "Tezca SwiftUI iOS development plugin",
+  "owner": {
+    "name": "AchsDCerrillo",
+    "email": "achscerrillo@gmail.com"
+  },
+  "plugins": [
+    {
+      "name": "tezca-ios-development",
+      "source": "./",
+      "description": "Skills to set up and grow multimodule SwiftUI iOS apps (native or KMP-SDK based) with MVVM feature modules, offline-first data and tests.",
+      "version": "0.1.0",
+      "category": "development"
+    }
+  ]
+}

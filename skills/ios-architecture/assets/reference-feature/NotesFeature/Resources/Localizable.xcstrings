@@ -1,0 +1,36 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "notes.create" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "New note" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Nueva nota" } } } },
+    "notes.create.cancel" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Cancel" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Cancelar" } } } },
+    "notes.create.failed" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Couldn't save the note" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "No se pudo guardar la nota" } } } },
+    "notes.create.save" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Save" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Guardar" } } } },
+    "notes.create.titleField" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Title" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Título" } } } },
+    "notes.create.titleRequired" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Add a title" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Agrega un título" } } } },
+    "notes.create.titleTooLong" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "The title is too long" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "El título es demasiado largo" } } } },
+    "notes.empty" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "No notes yet" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Aún no hay notas" } } } },
+    "notes.pendingSync" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Waiting to sync" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Pendiente de sincronizar" } } } },
+    "notes.title" : { "localizations" : {
+      "en" : { "stringUnit" : { "state" : "translated", "value" : "Notes" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Notas" } } } }
+  },
+  "version" : "1.0"
+}

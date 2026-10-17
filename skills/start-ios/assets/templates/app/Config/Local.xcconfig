@@ -1,0 +1,6 @@
+// Local flavor. Values reach the app through Config/Info.plist → AppConfiguration.fromBundle().
+// "$()" stops xcconfig from treating "//" in URLs as a comment.
+APP_ENVIRONMENT = local
+API_BASE_URL = __LOCAL_URL__
+PRODUCT_BUNDLE_IDENTIFIER = __BUNDLE_ID__.local
+APP_DISPLAY_NAME = __DISPLAY_NAME__ Local
