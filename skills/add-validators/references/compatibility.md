@@ -19,7 +19,7 @@ With `toolchain.enforceVersions` on, a different SwiftLint, SwiftFormat or Xcode
 
 ## Verified in the plugin's own tests (Linux, Python 3.13)
 
-`python3 -m unittest discover -s tests` (38 tests):
+`python3 -m unittest discover -s tests` (40 tests):
 - every IOS-ARCH rule against positive (reference-shaped Notes feature) and negative facts, KMP variants, the package graph, exceptions without approver, facades, the baseline
 - differential coverage math, unified-diff parsing, xccov/xcresult/Muter parsers on sample JSON
 - policy weakening detection, `swiftlint:disable` detection, `TEZCA_POLICY_APPROVED`

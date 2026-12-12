@@ -401,6 +401,32 @@ class Installer(unittest.TestCase):
                             env=dict(os.environ, TEZCA_POLICY_APPROVED="1"))
         self.assertEqual(0, cp.returncode)
 
+    def test_adoption_change_is_bootstrap_not_a_policy_failure(self):
+        base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.root, text=True, stdout=subprocess.PIPE).stdout.strip()
+        install(self.root)
+        git(self.root, "-c", "user.email=t@t", "-c", "user.name=t", "add", "-A")
+        git(self.root, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "validators")
+        cp = subprocess.run(["./quality", "policy", "--json", "--base", base], cwd=self.root, text=True, stdout=subprocess.PIPE)
+        self.assertEqual(0, cp.returncode, cp.stdout)
+        self.assertIn("introduced in this change", cp.stdout)
+
+    def test_claude_md_imports_agents_md_only_when_missing(self):
+        install(self.root, "--agent-hooks", "claude")
+        self.assertEqual("@AGENTS.md\n", (self.root / "CLAUDE.md").read_text())
+        other = Path(self.tmp.name) / "Other"
+        other.mkdir()
+        make_tezca_project(other)
+        (other / "CLAUDE.md").write_text("# Mine\n")
+        install(other, "--agent-hooks", "claude")
+        text = (other / "CLAUDE.md").read_text()
+        self.assertTrue(text.startswith("# Mine"))
+        self.assertIn("tezca-quality:start", text)
+        third = Path(self.tmp.name) / "Third"
+        third.mkdir()
+        make_tezca_project(third)
+        install(third, "--agent-hooks", "codex")
+        self.assertFalse((third / "CLAUDE.md").exists())
+
     def test_new_swiftlint_disable_comment_is_flagged(self):
         install(self.root)
         git(self.root, "-c", "user.email=t@t", "-c", "user.name=t", "add", "-A")

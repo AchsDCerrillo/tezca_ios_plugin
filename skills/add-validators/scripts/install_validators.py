@@ -329,15 +329,22 @@ def plan_agent_hooks(root: Path, plan: Plan, agents: List[str]) -> None:
 BLOCK_RE = re.compile(r"<!-- tezca-quality:start.*?<!-- tezca-quality:end -->\n?", re.S)
 
 
-def plan_agents_md(root: Path, plan: Plan) -> None:
+def plan_agents_md(root: Path, plan: Plan, agents: List[str]) -> None:
     block = (AGENT_ASSETS / "agents-block.md").read_text()
+    # Claude Code loads CLAUDE.md, not AGENTS.md: give it a one-line import when there's no CLAUDE.md yet.
+    if "claude" in agents and read(root / "CLAUDE.md") is None:
+        plan.write("CLAUDE.md", b"@AGENTS.md\n", False, "create", "imports AGENTS.md for Claude Code")
     for rel, create in (("AGENTS.md", True), ("CLAUDE.md", False)):
+        if rel in plan.writes:
+            continue
         cur_b = read(root / rel)
         if cur_b is None:
             if create:
                 plan.write(rel, ("# Agent instructions\n\n" + block).encode(), False, "create")
             continue
         cur = cur_b.decode(errors="replace")
+        if rel == "CLAUDE.md" and re.search(r"^@AGENTS\.md\s*$", cur, re.M) and not BLOCK_RE.search(cur):
+            continue  # it imports AGENTS.md, which carries the block
         if BLOCK_RE.search(cur):
             new = BLOCK_RE.sub(block, cur, count=1)
         else:
@@ -399,7 +406,7 @@ def main(argv=None) -> int:
     plan_policy(root, plan, info, subs, args)
     plan_gitignore(root, plan)
     plan_agent_hooks(root, plan, agents)
-    plan_agents_md(root, plan)
+    plan_agents_md(root, plan, agents)
     if not info["isGit"]:
         plan.manual.append("This folder isn't a git repository yet: changed-scope checks, hooks and CI need git.")
     if args.git_hooks:

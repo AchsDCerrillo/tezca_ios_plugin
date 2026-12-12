@@ -55,6 +55,8 @@ Form ViewModels keep plain `var` fields for `$viewModel.title` bindings; none of
 | IOS-DEP-001 | every `.package(url:)` pinned in a committed `Package.resolved`; no branch-tracking; Dependabot covers swift and github-actions | text checks |
 | IOS-POLICY-001 | any change to `protectedPaths`; anything that loosens a gate, disables or removes a rule, adds an exception or facade, grows the baseline, turns off version pinning; new inline `swiftlint:disable` / `swiftformat:disable` | git diff vs the trusted base |
 
+The change that introduces the validators has no policy at its base to compare with, so the policy step passes it with a note (bootstrap); that PR is reviewed through CODEOWNERS like any protected change.
+
 Differential coverage counts only lines that changed against the merge-base **and** that the compiler marked executable. A changed source file that the test run never loaded counts as fully uncovered. With no executable change the step is N/A, never 100%.
 
 ## 4. Exceptions, facades and the baseline

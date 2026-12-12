@@ -98,6 +98,13 @@ def run_policy(ctx: Context, changed: List[str], approved: Optional[bool] = None
         if ctx.mode == "ci":
             res.findings.append(Finding("IOS-POLICY-001", "CI needs a base commit (fetch history: fetch-depth 0)"))
         return res
+    if _base_json(ctx, ".tezca-quality/config.json") is None:
+        # The change that introduces the validators has nothing trusted to compare with. It is reviewed
+        # like any other protected change (CODEOWNERS), but blocking it here would block adoption itself.
+        res.status = PASS
+        res.note = "validators introduced in this change (no policy at the base); review it through CODEOWNERS"
+        res.metrics = {"bootstrap": True}
+        return res
     protected = ctx.config.get("protectedPaths", [])
     touched = [p for p in changed if matches_any(p, protected)]
     # Deleting a protected file is a change too.

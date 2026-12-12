@@ -23,7 +23,7 @@ Read `../ios-architecture/SKILL.md` first if you haven't: every architecture rul
 | CI, weekly audit, release gate | `.github/workflows/quality*.yml`, `release-gate.yml` | policy |
 | Dependabot, CODEOWNERS | `.github/` | policy |
 | Claude Code / Codex hooks | `.claude/settings.json`, `.codex/hooks.json` | merged |
-| Agent instructions block | `AGENTS.md` (and `CLAUDE.md` if it exists) | merged |
+| Agent instructions block | `AGENTS.md`; `CLAUDE.md` gets the block too, or a one-line `@AGENTS.md` import when it doesn't exist and Claude hooks are on | merged |
 
 "Managed" files are refreshed when the project copy is still the one we installed; a locally edited copy becomes a conflict that the installer reports and leaves alone. "Policy" files are created when missing and never overwritten, because they encode decisions the team has made. "Merged" files keep everything that's already there.
 
