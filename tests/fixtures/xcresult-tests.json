@@ -1,0 +1,9 @@
+{"devices": [{"deviceName": "iPhone 16", "osVersion": "18.2"}],
+ "testNodes": [{"name": "Packages", "nodeType": "Test Plan", "result": "Failed", "children": [
+   {"name": "NotesFeatureTests", "nodeType": "Unit test bundle", "result": "Failed", "children": [
+     {"name": "Repository", "nodeType": "Test Suite", "result": "Passed", "children": [
+       {"name": "refreshKeepsPendingRows()", "nodeType": "Test Case", "result": "Passed", "duration": "0.012s"},
+       {"name": "offlineWriteIsQueued()", "nodeType": "Test Case", "result": "Skipped", "durationInSeconds": 0.0}]},
+     {"name": "ViewModel", "nodeType": "Test Suite", "result": "Failed", "children": [
+       {"name": "startShowsCachedNotes()", "nodeType": "Test Case", "result": "Failed", "durationInSeconds": 0.2, "children": [
+         {"name": "NoteListViewModelTests.swift:31: Expectation failed: (vm.state.value?.count → 1) == 2", "nodeType": "Failure Message"}]}]}]}]}]}

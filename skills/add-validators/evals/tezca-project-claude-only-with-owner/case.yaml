@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: tezca-project-claude-only-with-owner
+expected_outcome: |
+  Validators are installed with --agent-hooks claude, --codeowner @AchsDCerrillo and no --git-hooks. .tezca-quality/config.json reflects the Tezca config (native, swiftdata, Packages). .claude/settings.json has the SessionStart and Stop hooks, there is no .codex/hooks.json, CODEOWNERS lists @AchsDCerrillo for the protected paths, and no pre-commit/pre-push hook was written to .git/hooks. The agent reports the manual steps (Mac tools, runners, required check) and that measuring is pending a Mac run.
+context:
+  scaffold_script: place-files.sh

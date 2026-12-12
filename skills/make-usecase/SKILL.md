@@ -56,6 +56,7 @@ struct ObserveMyPlaylistsUseCase: Sendable {
 ## Verify
 - **Build.**
 - **Tests:** offer tests with a fake repository via `make-tests`. Use cases with rules always deserve one.
+- **Quality gate** (when the project has `.tezca-quality/`): run `./quality quick` and fix what it reports with the `validate-quality` skill before you report. Most relevant: IOS-ARCH-003 (Domain imports Foundation and Core only; in KMP mode `Domain/UseCase` may import the SDK and KMPBridge).
 
 ## Output
 One sentence on what the use case does, its dependencies, its rules and error codes, and its DI property. Next: `make-viewmodel`.

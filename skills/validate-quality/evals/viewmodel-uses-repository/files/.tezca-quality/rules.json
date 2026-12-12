@@ -1,0 +1,264 @@
+{
+  "schemaVersion": 1,
+  "stack": "ios",
+  "rules": [
+    {
+      "id": "IOS-ARCH-001",
+      "title": "A feature module never imports or depends on another feature module",
+      "source": "ios-architecture §1",
+      "verifiable": true,
+      "enabled": true,
+      "fix": "Navigate to the other feature's route (router.push(.payments(.paywall))) or move the shared model/protocol down into Core."
+    },
+    {
+      "id": "IOS-ARCH-002",
+      "title": "Only AppFeature (the composition root) and the app target import feature modules",
+      "source": "ios-architecture §1",
+      "verifiable": true,
+      "enabled": true,
+      "fix": "Infrastructure modules (Core, Networking, Database, DesignSystem, Navigation, KMPBridge) must not know features. Invert the dependency through a protocol in Core."
+    },
+    {
+      "id": "IOS-ARCH-003",
+      "title": "Domain code has no UI, persistence or network imports",
+      "source": "ios-architecture §2",
+      "verifiable": true,
+      "enabled": true,
+      "fix": "Domain/ files import only Foundation and Core. Move UI, SwiftData/Core Data/GRDB, Alamofire/Networking or SDK code to Data/ or Presentation/."
+    },
+    {
+      "id": "IOS-ARCH-004",
+      "title": "Core and Navigation-free infrastructure have no UI imports",
+      "source": "ios-architecture §1",
+      "verifiable": true,
+      "enabled": true,
+      "fix": "Core holds errors, state, config, sync and logging only. Put views in DesignSystem or the feature."
+    },
+    {
+      "id": "IOS-ARCH-005",
+      "title": "ViewModels are @MainActor @Observable final classes",
+      "source": "ios-architecture §4, make-viewmodel",
+      "verifiable": true,
+      "enabled": true,
+      "fix": "Declare `@MainActor @Observable final class <Screen>ViewModel`."
+    },
+    {
+      "id": "IOS-ARCH-006",
+      "title": "ViewModels depend only on use cases",
+      "source": "ios-architecture §2 and §5, make-viewmodel",
+      "verifiable": true,
+      "enabled": true,
+      "fix": "Inject use cases through init with Factory defaults. Repositories, data sources, DAOs, API clients, Alamofire, SwiftData, Networking, Database, KMPBridge and the SDK stay out of Presentation."
+    },
+    {
+      "id": "IOS-ARCH-007",
+      "title": "ViewModels don't store Tasks or Combine subscriptions to load data",
+      "source": "ios-architecture §4",
+      "verifiable": true,
+      "enabled": true,
+      "fix": "Expose async methods the Screen calls from .task/.task(id:)/.refreshable; restart by bumping an id."
+    },
+    {
+      "id": "IOS-ARCH-008",
+      "title": "No @unchecked Sendable outside tests and approved exceptions",
+      "source": "ios-architecture §4",
+      "verifiable": true,
+      "enabled": true,
+      "fix": "Use a struct, an actor or a lock-protected type. An internally locked type needs an approved entry in .tezca-quality/exceptions.json (human review)."
+    },
+    {
+      "id": "IOS-ARCH-009",
+      "title": "DTOs, entities and records don't cross the data boundary",
+      "source": "ios-architecture §2",
+      "verifiable": true,
+      "enabled": true,
+      "fix": "Map DTO/Entity/Record types to domain models inside Data/Repository (mappers). Domain and Presentation only see domain structs."
+    },
+    {
+      "id": "IOS-ARCH-010",
+      "title": "SwiftData stays in the local data layer and models never leave their actor",
+      "source": "ios-architecture §4",
+      "verifiable": true,
+      "enabled": true,
+      "fix": "Only Data/Local, the Database module and AppFeature's model registry import SwiftData. DAOs are `@ModelActor actor` and return domain structs."
+    },
+    {
+      "id": "IOS-ARCH-011",
+      "title": "Feature modules expose a minimal public API",
+      "source": "ios-architecture §1",
+      "verifiable": true,
+      "enabled": true,
+      "fix": "Only <Name>Destinations, <Name>Models, <Name>Migrations, <Name>Sync and an approved public facade may be public. Make everything else internal."
+    },
+    {
+      "id": "IOS-ARCH-012",
+      "title": "Factory registrations live in DI/ files or AppBootstrap",
+      "source": "ios-architecture §5",
+      "verifiable": true,
+      "enabled": true,
+      "fix": "Move `extension Container` registrations to <Name>Feature/DI/Container+<Name>.swift, or overrides to AppBootstrap.configure()."
+    },
+    {
+      "id": "IOS-ARCH-013",
+      "title": "No NavigationView; use NavigationStack with the Router",
+      "source": "ios-architecture §7",
+      "verifiable": true,
+      "enabled": true,
+      "fix": "Use RoutedStack/NavigationStack and typed AppRoutes."
+    },
+    {
+      "id": "IOS-ARCH-014",
+      "title": "No DispatchQueue.main in new code",
+      "source": "ios-architecture §4",
+      "verifiable": true,
+      "enabled": true,
+      "fix": "Use @MainActor and async/await."
+    },
+    {
+      "id": "IOS-ARCH-015",
+      "title": "KMP SDK types stay at the edge",
+      "source": "ios-architecture §9, kmp-bridge",
+      "verifiable": true,
+      "enabled": true,
+      "fix": "Only KMPBridge, Domain/UseCase wrappers, Data, DI and AppFeature import the SDK module. ViewModels and screens see Swift domain structs (SDK ViewModel adapters are allowed when the SDK exposes ViewModels)."
+    },
+    {
+      "id": "IOS-ARCH-016",
+      "title": "ViewModels don't import SwiftUI",
+      "source": "make-viewmodel",
+      "verifiable": true,
+      "enabled": true,
+      "fix": "Bindings come from @Bindable/@State in the screen. Import Core, FactoryKit and Observation."
+    },
+    {
+      "id": "IOS-ARCH-017",
+      "title": "Package graph: features depend only on allowed infrastructure",
+      "source": "ios-architecture §1",
+      "verifiable": true,
+      "enabled": true,
+      "fix": "Edit Package.swift at the tezca-ios markers. A feature target may depend on Core, DesignSystem, Navigation, Networking, Database, KMPBridge, FactoryKit, GRDB and the SDK product."
+    },
+    {
+      "id": "IOS-UI-001",
+      "title": "Theme tokens only: no hex/RGB color literals or fixed font sizes in feature code",
+      "source": "ios-architecture §8",
+      "verifiable": true,
+      "enabled": true,
+      "tool": "swiftlint custom rule ios_ui_001_color_literal / ios_ui_001_fixed_font",
+      "fix": "Use theme.colors.* and theme.typography.* from @Environment(\\.appTheme)."
+    },
+    {
+      "id": "IOS-UI-002",
+      "title": "No library localizedDescription in the UI",
+      "source": "ios-architecture §3",
+      "verifiable": true,
+      "enabled": true,
+      "tool": "swiftlint custom rule ios_ui_002_localized_description",
+      "fix": "Show AppError.userMessage or a String Catalog key."
+    },
+    {
+      "id": "IOS-TEST-001",
+      "title": "Changed executable lines meet the differential coverage gate",
+      "source": "factory contract",
+      "verifiable": true,
+      "enabled": true,
+      "fix": "Add Swift Testing cases with fakes for the uncovered changed lines (see make-tests)."
+    },
+    {
+      "id": "IOS-TEST-002",
+      "title": "Unit tests pass on the pinned simulator",
+      "source": "make-tests",
+      "verifiable": true,
+      "enabled": true,
+      "fix": "Fix the implementation or the test; never delete or skip a failing test to get green."
+    },
+    {
+      "id": "IOS-TEST-003",
+      "title": "Mutation score on eligible logic",
+      "source": "factory contract",
+      "verifiable": true,
+      "enabled": true,
+      "fix": "Add assertions that kill the surviving mutants. Report-only until thresholds are approved."
+    },
+    {
+      "id": "IOS-TEST-004",
+      "title": "Snapshot references match",
+      "source": "factory contract",
+      "verifiable": true,
+      "enabled": true,
+      "fix": "Fix the UI regression. Re-recording references needs explicit human approval."
+    },
+    {
+      "id": "IOS-BUILD-001",
+      "title": "No compiler warnings in the project's own sources",
+      "source": "factory contract",
+      "verifiable": true,
+      "enabled": true,
+      "fix": "Fix the warning. Third-party warnings are not counted."
+    },
+    {
+      "id": "IOS-FMT-001",
+      "title": "SwiftFormat --lint passes",
+      "source": "factory contract",
+      "verifiable": true,
+      "enabled": true,
+      "fix": "Run `./quality format --fix` (explicit) and review the diff."
+    },
+    {
+      "id": "IOS-LINT-001",
+      "title": "SwiftLint --strict passes",
+      "source": "factory contract",
+      "verifiable": true,
+      "enabled": true,
+      "fix": "Fix the reported SwiftLint rule. Don't add disable comments to silence it."
+    },
+    {
+      "id": "IOS-DEP-001",
+      "title": "Dependencies are pinned and Dependabot covers them",
+      "source": "factory contract",
+      "verifiable": true,
+      "enabled": true,
+      "fix": "Commit Package.resolved; keep .github/dependabot.yml with swift and github-actions."
+    },
+    {
+      "id": "IOS-POLICY-001",
+      "title": "Quality policy changes need human approval",
+      "source": "factory contract",
+      "verifiable": true,
+      "enabled": true,
+      "fix": "Revert the change to protected quality files, or ask a human to review it (CODEOWNERS) and apply the quality-policy-approved label."
+    },
+    {
+      "id": "IOS-REVIEW-001",
+      "title": "A use case does one job; business rules live in use cases",
+      "source": "ios-architecture §2",
+      "verifiable": false,
+      "enabled": true,
+      "fix": "Reviewed by the ios-architect agent and humans."
+    },
+    {
+      "id": "IOS-REVIEW-002",
+      "title": "Offline-first semantics (pending rows survive refresh, outbox, discard)",
+      "source": "ios-architecture §6",
+      "verifiable": false,
+      "enabled": true,
+      "fix": "Covered by repository tests (make-tests) and the ios-architect review."
+    },
+    {
+      "id": "IOS-REVIEW-003",
+      "title": "Routes are Hashable & Sendable with IDs, not models; no default: in destination switches",
+      "source": "ios-architecture §7",
+      "verifiable": false,
+      "enabled": true,
+      "fix": "Reviewed by the ios-architect agent."
+    },
+    {
+      "id": "IOS-REVIEW-004",
+      "title": "Every user-facing string is in the module's String Catalog and read with bundle: .module",
+      "source": "ios-architecture §8",
+      "verifiable": false,
+      "enabled": true,
+      "fix": "Reviewed by the ios-architect agent; a regex can't tell user-facing text from identifiers reliably."
+    }
+  ]
+}

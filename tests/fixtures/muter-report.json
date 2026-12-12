@@ -1,0 +1,10 @@
+{"mutationScore": 60, "fileReports": [
+  {"fileName": "CreateNoteUseCase.swift", "path": "Packages/Sources/NotesFeature/Domain/UseCase/CreateNoteUseCase.swift", "appliedOperators": [
+    {"testSuiteOutcome": "failed", "mutationPoint": {"mutationOperatorId": "ror", "filePath": "Packages/Sources/NotesFeature/Domain/UseCase/CreateNoteUseCase.swift", "position": {"line": 10}}},
+    {"testSuiteOutcome": "runtimeError", "mutationPoint": {"mutationOperatorId": "ror", "position": {"line": 11}}},
+    {"testSuiteOutcome": "failed", "mutationPoint": {"mutationOperatorId": "logicalOperator", "position": {"line": 12}}},
+    {"testSuiteOutcome": "passed", "mutationPoint": {"mutationOperatorId": "removeSideEffects", "filePath": "Packages/Sources/NotesFeature/Domain/UseCase/CreateNoteUseCase.swift", "position": {"line": 13}}},
+    {"testSuiteOutcome": "noCoverage", "mutationPoint": {"mutationOperatorId": "ror", "position": {"line": 20}}},
+    {"testSuiteOutcome": "timeout", "mutationPoint": {"mutationOperatorId": "ror", "position": {"line": 21}}},
+    {"testSuiteOutcome": "buildError", "mutationPoint": {"mutationOperatorId": "ror", "position": {"line": 22}}}
+  ]}]}

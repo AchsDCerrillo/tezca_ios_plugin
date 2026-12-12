@@ -1,0 +1,13 @@
+{
+  "appName": "Kratos",
+  "bundleId": "com.acme.kratos",
+  "minIOS": "17.0",
+  "mode": "native",
+  "database": "swiftdata",
+  "networking": true,
+  "packagesPath": "Packages",
+  "features": [
+    "Notes"
+  ],
+  "extras": []
+}

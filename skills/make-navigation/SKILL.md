@@ -50,3 +50,5 @@ Navigation state lives in `Navigation` (`AppRoute`, `<Feature>Route`, `Router`, 
 
 ## Verify
 Build the app. For deep links or flow logic, add a unit test with `make-tests`; `Router` and `AppNavigator` are plain `@MainActor` classes.
+
+**Quality gate** (when the project has `.tezca-quality/`): run `./quality quick` and fix what it reports with the `validate-quality` skill before you report. Most relevant: IOS-ARCH-013 (no `NavigationView`), IOS-ARCH-006 (ViewModels never hold a `Router`), IOS-ARCH-001 (navigate to another feature through its route, never by importing it).

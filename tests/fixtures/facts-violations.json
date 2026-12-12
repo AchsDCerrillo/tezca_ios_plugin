@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "files": [
+    {"path": "Packages/Sources/NotesFeature/Data/Remote/NoteDTO.swift", "imports": [{"module": "Foundation", "line": 1}],
+     "types": [{"kind": "struct", "name": "NoteDTO", "line": 3, "attributes": [], "modifiers": []}]},
+    {"path": "Packages/Sources/NotesFeature/Presentation/NoteList/NoteListViewModel.swift",
+     "imports": [{"module": "Core", "line": 1}, {"module": "FactoryKit", "line": 2}, {"module": "PaymentsFeature", "line": 3}, {"module": "SwiftUI", "line": 4}],
+     "types": [{"kind": "class", "name": "NoteListViewModel", "line": 10, "attributes": ["MainActor", "Observable"], "modifiers": [],
+                "storedProperties": [{"name": "repository", "type": "any NotesRepository", "initializer": "", "line": 11},
+                                     {"name": "loadTask", "type": "Task<Void, Never>?", "initializer": "", "line": 12}],
+                "initParams": [{"name": "repository", "type": "any NotesRepository", "default": "Container.shared.notesRepository()", "line": 14}]}],
+     "references": [{"name": "NoteDTO", "line": 20}, {"name": "NavigationView", "line": 40}],
+     "memberAccesses": [{"expr": "Container.shared.notesRepository", "line": 14}, {"expr": "DispatchQueue.main.async", "line": 30}]},
+    {"path": "Packages/Sources/NotesFeature/Presentation/NoteList/NoteListScreen.swift",
+     "imports": [{"module": "SwiftData", "line": 1}, {"module": "SwiftUI", "line": 2}],
+     "types": [{"kind": "extension", "name": "Container", "line": 50, "attributes": [], "modifiers": []}],
+     "containerExtensions": [{"line": 50}]},
+    {"path": "Packages/Sources/NotesFeature/Domain/Model/Note.swift",
+     "imports": [{"module": "Foundation", "line": 1}, {"module": "SwiftUI", "line": 2}],
+     "types": [{"kind": "struct", "name": "Note", "line": 4, "attributes": [], "modifiers": ["public"]},
+               {"kind": "class", "name": "CachedNote", "line": 9, "attributes": ["Model"], "modifiers": ["final"]}],
+     "publicDecls": [{"name": "Note", "kind": "struct", "line": 4, "topLevel": true}]},
+    {"path": "Packages/Sources/Core/Lock/LockedBox.swift",
+     "imports": [{"module": "Foundation", "line": 1}, {"module": "SwiftUI", "line": 2}, {"module": "NotesFeature", "line": 3}],
+     "types": [{"kind": "class", "name": "LockedBox", "line": 5, "attributes": [], "modifiers": ["public", "final"], "inherits": ["@unchecked Sendable"]}],
+     "uncheckedSendable": [{"type": "LockedBox", "line": 5}]}
+  ]
+}

@@ -6,6 +6,8 @@ tools: Read, Grep, Glob, Bash
 
 You review iOS code against the tezca-ios-development architecture. Start by reading the `ios-architecture` skill (`skills/ios-architecture/SKILL.md` in the plugin, or the installed copy) and the project's `.tezca-ios.json`. Then review the files or feature the caller names, or the current `git diff` if they name nothing.
 
+If the project has `.tezca-quality/`, start with the automated checks: run `./quality quick` (or read `quality-reports/summary.json` if it's fresh) and list its non-baselined findings first, by rule ID. Don't re-derive what the tool already reports; spend your review on what it can't decide: the IOS-REVIEW rules in `.tezca-quality/rules.json` (one job per use case, offline-first semantics, route shape, strings in the catalog), naming, and whether a test actually asserts behavior. Also flag any change to protected quality files (`.tezca-quality/`, `.swiftlint.yml`, `.swiftformat`, `.github/workflows/`, `__Snapshots__/`) or new `swiftlint:disable` comments as **Must fix** unless a human approved them.
+
 Check these, in order of impact:
 
 1. **Module boundaries:** a feature must never import another feature. Only `<Name>Destinations`, `<Name>Models` / `<Name>Migrations` and `<Name>Sync` may be `public`. Types shared between features belong in Core.

@@ -1,0 +1,20 @@
+# Tezca dependency updates (managed by the add-validators skill). Protected file.
+# Weekly version updates; security updates arrive as soon as GitHub publishes an advisory.
+# Nothing is auto-merged: every update goes through the quality workflow.
+version: 2
+updates:
+  - package-ecosystem: "swift"
+    directory: "/__PACKAGES_PATH__"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "America/Mexico_City"
+    open-pull-requests-limit: 5
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "America/Mexico_City"

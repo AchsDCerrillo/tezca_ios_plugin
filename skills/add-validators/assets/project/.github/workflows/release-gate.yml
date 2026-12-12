@@ -1,0 +1,49 @@
+# Tezca release gate (managed by the add-validators skill). Protected file.
+# Call it from a release/dev workflow before building or publishing:
+#
+#   jobs:
+#     verify-quality:
+#       uses: ./.github/workflows/release-gate.yml
+#       with:
+#         sha: ${{ github.sha }}
+#     build:
+#       needs: verify-quality
+#       ...
+#
+# It passes only if this exact commit is on main and its quality-gate check succeeded. A green PR
+# before a later merge isn't enough. Runs on GitHub-hosted Ubuntu like the rest of CD.
+name: release-gate
+
+on:
+  workflow_call:
+    inputs:
+      sha:
+        type: string
+        required: true
+      required-check:
+        type: string
+        default: quality-gate
+
+permissions:
+  contents: read
+  checks: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Commit is on main with a passing quality gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ inputs.sha }}
+          CHECK: ${{ inputs.required-check }}
+        run: |
+          set -eu
+          status=$(gh api "repos/$REPO/compare/main...$SHA" --jq .status)
+          case "$status" in identical|behind) ;; *) echo "::error::$SHA is not on main (compare status: $status)"; exit 1 ;; esac
+          conclusion=$(gh api "repos/$REPO/commits/$SHA/check-runs?check_name=$CHECK&per_page=100" \
+            --jq '[.check_runs[] | select(.conclusion != null)] | sort_by(.completed_at) | last | .conclusion // "missing"')
+          echo "$CHECK on $SHA: $conclusion"
+          test "$conclusion" = success

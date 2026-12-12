@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install the tezca-ios-development skills (start-ios, new-feature, make-*, make-navigation, make-tests, kmp-bridge, ios-architecture) into coding agents: Claude Code as a real plugin through the
+# Install the tezca-ios-development skills (start-ios, new-feature, make-*, make-navigation, make-tests, kmp-bridge, ios-architecture, add-validators, validate-quality, validate-tests) into coding agents: Claude Code as a real plugin through the
 # Claude plugin marketplace (claude-plugin), or as plain Agent Skills folders for Codex, OpenCode,
 # Gemini CLI, Antigravity, GitHub Copilot, Cursor and Claude Code (claude).
 #
@@ -203,7 +203,7 @@ claude_plugin() {
       || die "claude plugin marketplace add failed for $MARKETPLACE_SOURCE"
   fi
   (cd "$cwd" && run claude plugin install "$PLUGIN_ID" --scope "$scope") || die "claude plugin install failed."
-  ok "Claude plugin $PLUGIN_ID installed ($scope): /tezca-ios-development:start-ios, new-feature, make-api, make-database, make-repository, make-usecase, make-viewmodel, make-screen, make-navigation, make-tests, kmp-bridge, ios-architecture."
+  ok "Claude plugin $PLUGIN_ID installed ($scope): /tezca-ios-development:start-ios, new-feature, make-api, make-database, make-repository, make-usecase, make-viewmodel, make-screen, make-navigation, make-tests, kmp-bridge, ios-architecture, add-validators, validate-quality, validate-tests."
 }
 
 SKILLS=""
@@ -287,4 +287,4 @@ if [ "$SCOPE" = project ]; then
   info "Commit the skills folder(s) to share them with your team, or add them to .gitignore if you'd rather not."
 fi
 info "Restart your agent(s) so they pick up the new skills. Re-run this script after updating the plugin."
-info "Requirements for the skills: macOS with Xcode 16+ (Swift 6), an iOS 17+ simulator, python3 (scaffold scripts)."
+info "Requirements for the skills: macOS with Xcode 16+ (Swift 6), an iOS 17+ simulator, python3 (scaffold scripts). Quality checks also need the SwiftLint and SwiftFormat versions pinned in .tezca-quality/config.json."

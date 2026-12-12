@@ -1,0 +1,17 @@
+# Tezca SwiftFormat configuration (managed by the add-validators skill). Protected file.
+# CI and hooks run it with --lint; only `./quality format --fix` rewrites files.
+--swiftversion 6.0
+--indent 4
+--maxwidth 160
+--wraparguments before-first
+--wrapparameters before-first
+--wrapcollections before-first
+--closingparen balanced
+--commas always
+--semicolons never
+--stripunusedargs closure-only
+--self remove
+--importgrouping alpha
+--header ignore
+--exclude **/.build,**/DerivedData,.tezca-quality,quality-reports
+--disable redundantReturn,wrapMultilineStatementBraces,blankLinesAtStartOfScope

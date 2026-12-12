@@ -21,6 +21,7 @@ import argparse
 import json
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -66,6 +67,11 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--existing-project", help="Path to an existing .xcodeproj to adapt instead of creating one")
     p.add_argument("--target", help="App target name in --existing-project (defaults to app name)")
     p.add_argument("--force", action="store_true", help="Overwrite an existing Packages/ folder")
+    p.add_argument("--validators", choices=["yes", "no"], default="yes",
+                   help="Install the quality validators (add-validators skill): ./quality, rules, hooks, CI (default: yes)")
+    p.add_argument("--agent-hooks", default="claude,codex", help="Agent hooks for the validators: claude,codex or none")
+    p.add_argument("--git-hooks", action="store_true", help="Also install the opt-in pre-commit/pre-push hooks")
+    p.add_argument("--codeowner", default="", help="Owner of the protected quality files in CODEOWNERS, e.g. @AchsDCerrillo")
     p.add_argument("--dry-run", action="store_true")
     return p.parse_args()
 
@@ -286,6 +292,25 @@ def main() -> None:
     print(("[dry-run] would write" if a.dry_run else "Wrote") + f" {len(written)} files under {root}")
     for path in written:
         print("  " + str(Path(path).relative_to(root)) if path.startswith(str(root)) else "  " + path)
+
+    # ---- Quality validators: the same installer as the add-validators skill (one set of templates)
+    if a.validators == "yes":
+        installer = Path(__file__).resolve().parents[2] / "add-validators" / "scripts" / "install_validators.py"
+        if not installer.exists():
+            print("WARNING: add-validators skill not found next to start-ios; validators not installed. "
+                  "Install the whole plugin and run the add-validators skill.")
+        elif a.dry_run:
+            print(f"[dry-run] would install the quality validators with {installer.relative_to(installer.parents[2])}")
+        else:
+            cmd = [sys.executable, str(installer), "--root", str(root), "--agent-hooks", a.agent_hooks]
+            if a.git_hooks:
+                cmd.append("--git-hooks")
+            if a.codeowner:
+                cmd += ["--codeowner", a.codeowner]
+            print("\nInstalling quality validators (add-validators):")
+            code = subprocess.call(cmd)
+            if code not in (0, 2):
+                print(f"WARNING: validator installer exited with {code}; run the add-validators skill to finish.")
 
 
 if __name__ == "__main__":

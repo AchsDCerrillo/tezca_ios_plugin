@@ -1,0 +1,73 @@
+# Tezca SwiftLint configuration (managed by the add-validators skill). Protected file.
+# Runs with --strict, so every warning fails. Rules that fight SwiftFormat are disabled here;
+# formatting is SwiftFormat's job (IOS-FMT-001).
+included:
+__SWIFTLINT_INCLUDED__
+excluded:
+  - "**/.build"
+  - "**/DerivedData"
+  - .tezca-quality
+  - quality-reports
+
+disabled_rules:
+  - trailing_comma        # SwiftFormat owns commas
+  - opening_brace         # SwiftFormat owns braces
+  - todo                  # TODOs are tracked, not failures
+
+opt_in_rules:
+  - empty_count
+  - first_where
+  - contains_over_first_not_nil
+  - fatal_error_message
+  - force_unwrapping
+  - implicitly_unwrapped_optional
+  - private_outlet
+  - redundant_nil_coalescing
+  - unused_declaration
+  - unowned_variable_capture
+  - weak_delegate
+
+analyzer_rules: []
+
+identifier_name:
+  min_length: 1
+  max_length: 60
+line_length:
+  warning: 160
+  error: 200
+  ignores_comments: true
+  ignores_urls: true
+file_length:
+  warning: 500
+  error: 800
+type_body_length:
+  warning: 300
+  error: 500
+function_body_length:
+  warning: 60
+  error: 100
+cyclomatic_complexity:
+  warning: 12
+  error: 20
+nesting:
+  type_level: 2
+
+custom_rules:
+  ios_ui_001_color_literal:
+    name: "IOS-UI-001 theme colors only"
+    included: ".*Feature/Presentation/.*\\.swift"
+    regex: "(Color|UIColor)\\(\\s*(red:|hex:|#|\")|#colorLiteral"
+    message: "Use theme.colors.* tokens instead of color literals (ios-architecture §8)."
+    severity: error
+  ios_ui_001_fixed_font:
+    name: "IOS-UI-001 theme typography only"
+    included: ".*Feature/Presentation/.*\\.swift"
+    regex: "\\.font\\(\\s*\\.system\\(\\s*size:"
+    message: "Use theme.typography.* tokens instead of fixed font sizes (ios-architecture §8)."
+    severity: error
+  ios_ui_002_localized_description:
+    name: "IOS-UI-002 no library error text in the UI"
+    included: ".*Feature/Presentation/.*\\.swift"
+    regex: "\\.localizedDescription"
+    message: "Show AppError.userMessage or a String Catalog key, not a library's localizedDescription."
+    severity: error
