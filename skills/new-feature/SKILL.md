@@ -42,6 +42,7 @@ Modules never import each other, so they can be built, tested and changed indepe
    - **`.tezca-ios.json`:** adds the name to `features`.
 
 4. **Build** with the `<App>` scheme. The placeholder screen keeps it compiling. If a marker is missing, the script stops and names it; restore it as described in ios-architecture and run again.
+   With validators installed (`.tezca-quality/`), also run `./quality quick`: the new target must respect IOS-ARCH-017 in `Package.swift` (it depends only on infrastructure, never on another feature). The new test target is picked up by `./quality test` automatically.
 
 5. **Plan the screens with the user.** Example for onboarding:
    - Welcome (`.root`)

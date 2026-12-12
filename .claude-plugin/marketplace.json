@@ -10,8 +10,8 @@
     {
       "name": "tezca-ios-development",
       "source": "./",
-      "description": "Skills to set up and grow multimodule SwiftUI iOS apps (native or KMP-SDK based) with MVVM feature modules, offline-first data and tests.",
-      "version": "0.1.0",
+      "description": "Skills to set up and grow multimodule SwiftUI iOS apps (native or KMP-SDK based) with MVVM feature modules, offline-first data, tests and enforced quality gates (architecture rules, coverage, hooks, CI).",
+      "version": "0.2.0",
       "category": "development"
     }
   ]

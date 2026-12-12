@@ -134,3 +134,4 @@ Compiled reference: `../ios-architecture/assets/reference-kmp/`. `KMPBridge/KMPS
 ## Verify
 1. **Build** the app scheme.
 2. **Tests:** for ViewModel tests, inject a fake use case. Wrappers are thin enough that a build plus one manual run is usually enough. If you want a test, call the real SDK in an integration test target.
+3. **Quality gate** (when the project has `.tezca-quality/`): run `./quality quick` and fix what it reports with the `validate-quality` skill before you report. Most relevant: IOS-ARCH-015 (the SDK module stays in KMPBridge, `Data/`, `DI/`, `Domain/UseCase` and AppFeature; SDK ViewModel adapters are allowed when `exposes` is `viewmodels`).

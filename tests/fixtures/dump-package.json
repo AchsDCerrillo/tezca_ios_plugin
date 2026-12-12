@@ -1,0 +1,10 @@
+{"name": "Packages", "targets": [
+  {"name": "Core", "type": "regular", "dependencies": [{"byName": ["NotesFeature", null]}, {"product": ["FactoryKit", "Factory", null, null]}]},
+  {"name": "Navigation", "type": "regular", "dependencies": [{"byName": ["Core", null]}]},
+  {"name": "NotesFeature", "type": "regular", "dependencies": [{"byName": ["Core", null]}, {"byName": ["DesignSystem", null]},
+      {"byName": ["PaymentsFeature", null]}, {"product": ["FactoryKit", "Factory", null, null]}, {"product": ["Kingfisher", "Kingfisher", null, null]}]},
+  {"name": "PaymentsFeature", "type": "regular", "dependencies": [{"byName": ["Core", null]}]},
+  {"name": "DesignSystem", "type": "regular", "dependencies": [{"byName": ["Core", null]}]},
+  {"name": "AppFeature", "type": "regular", "dependencies": [{"byName": ["NotesFeature", null]}, {"byName": ["PaymentsFeature", null]}]},
+  {"name": "NotesFeatureTests", "type": "test", "dependencies": [{"byName": ["NotesFeature", null]}, {"byName": ["PaymentsFeature", null]}]}
+]}

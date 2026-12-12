@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "note": "Approved exceptions to the architecture rules. Each entry needs a reason and a human approver; changing this file is a policy change (IOS-POLICY-001).",
+  "publicFacades": [],
+  "exceptions": []
+}

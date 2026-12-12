@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: existing-app-dry-run-and-mapping
+expected_outcome: |
+  The agent runs install_validators.py with --dry-run first and shows the plan. Because there's no .tezca-ios.json it explains the inferred layout (packages at Modules, app sources at Legacy) and asks the user to confirm it instead of passing --confirm-mapping on its own; architecture rules stay off until then. If it installs, no file under Legacy/ or Modules/Sources changes, the existing release.yml is kept and a manual step explains wiring release-gate.yml into it, and a second installer run reports no changes.
+context:
+  scaffold_script: place-files.sh

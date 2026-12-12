@@ -64,6 +64,7 @@ The repository hides where data comes from. Use cases ask it questions and give 
    - create online syncs and marks synced
 
    These use a fake remote, an in-memory database, and `SyncEngine` with `StaticConnectivityMonitor`.
+3. **Quality gate** (when the project has `.tezca-quality/`): run `./quality quick` and fix what it reports with the `validate-quality` skill before you report. Most relevant: IOS-ARCH-009 (DTOs and entities are mapped here and go no further) and IOS-ARCH-012 (registrations in `DI/`).
 
 ## Output
 State the mode chosen and why, the protocol's methods, and how writes sync (outbox `kind`s, and where the handler is registered). Next: `make-usecase`.

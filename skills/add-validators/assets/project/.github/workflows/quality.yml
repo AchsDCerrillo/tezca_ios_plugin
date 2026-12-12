@@ -1,0 +1,87 @@
+# Tezca quality CI (managed by the add-validators skill). Protected file: changes need human review.
+# Linux job: policy and dependency checks on the TezcaCode org runner.
+# Apple job: format, lint, architecture, unit tests, coverage, snapshots and mutation on the Mac runner.
+# quality-gate: the one required check; it fails unless every job above succeeded (skips count as failures).
+name: quality
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TEZCA_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+  TEZCA_POLICY_APPROVED: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'quality-policy-approved') && '1' || '0' }}
+
+jobs:
+  linux:
+    name: policy-and-dependencies
+    runs-on: __LINUX_RUNNER__
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Policy and dependencies
+        run: ./quality ci --only linux
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: quality-linux-${{ github.sha }}
+          path: quality-reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+  apple:
+    name: build-test-and-architecture
+    runs-on: __APPLE_RUNNER__
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Toolchain
+        run: ./quality doctor
+      - name: Quality gate (Apple)
+        run: ./quality ci --only apple
+      - name: Summary
+        if: always()
+        run: |
+          python3 -I -c 'import json,sys; s=json.load(open("quality-reports/summary.json")); print("### quality: "+s["status"]); [print("- **%s** %s %s" % (x["step"], x["status"], x["note"])) for x in s["steps"]]' >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: quality-apple-${{ github.sha }}
+          path: |
+            quality-reports/
+            !quality-reports/**/*.xcresult
+          if-no-files-found: warn
+          retention-days: 14
+
+  quality-gate:
+    name: quality-gate
+    if: always()
+    needs: [linux, apple]
+    runs-on: __LINUX_RUNNER__
+    timeout-minutes: 5
+    steps:
+      - name: Every required job succeeded
+        env:
+          LINUX: ${{ needs.linux.result }}
+          APPLE: ${{ needs.apple.result }}
+        run: |
+          echo "linux=$LINUX apple=$APPLE"
+          test "$LINUX" = success && test "$APPLE" = success

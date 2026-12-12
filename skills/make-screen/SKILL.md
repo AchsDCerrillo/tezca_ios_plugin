@@ -86,6 +86,8 @@ xcodebuild -project <App>.xcodeproj -scheme <Feature>FeatureTests -destination '
 ```
 Offer `make-tests` for the new ViewModel and use cases if none were written.
 
+**Quality gate** (when the project has `.tezca-quality/`): run `./quality check`, which adds format, lint, the IOS-ARCH rules, differential coverage of what you changed and the policy check to the build and tests above. Fix findings with `validate-quality` (architecture, lint) and `validate-tests` (tests, coverage), at most two rounds, then report what still fails instead of calling the screen done.
+
 ## Output
 - **Layers:** list each one created or updated (with its file), noting what was reused.
 - **Navigation:** how to navigate to the screen (`router.push(.<feature>(.x))`).

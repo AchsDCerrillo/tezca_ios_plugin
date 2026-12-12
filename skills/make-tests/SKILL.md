@@ -44,6 +44,7 @@ GRDB and Core Data DAO tests are in `../ios-architecture/assets/variants/*/`.
    - **Secrets:** use `InMemorySecureStore` (Core) instead of the Keychain in tests.
    - **"Syncs later" tests:** `StaticConnectivityMonitor` is fixed. Enqueue with an offline `SyncEngine`, then create an online `SyncEngine` over the **same** `InMemoryPendingOperationStore` and call `drain()`. See `reference-offline-paged/Tests`.
 5. **Bug fixes:** write the failing test first, watch it fail, then fix.
+6. **Quality gate** (when the project has `.tezca-quality/`): run `./quality coverage`. It fails when the lines you changed are less than 70% covered (IOS-TEST-001) and lists the uncovered lines in `quality-reports/coverage/diff-coverage.json`. Cover them with tests that **assert** results; a test that only calls code raises the number without protecting anything, and mutation testing (`./quality mutation`, IOS-TEST-003) exposes exactly that. Never delete, skip or weaken a failing test to get green. The `validate-tests` skill has the loop, and how to write snapshot tests for Content views when `gates.snapshots.enabled` is on.
 
 ## Output
 List the tests added per layer and the run result, with the counts from `Test run with N tests … passed`. If something can't be tested yet (e.g. a missing fake for a third-party SDK), say what's needed.

@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1,
+  "note": "Known architecture findings that existed before the validators were installed. They are reported but don't fail; anything new does. Shrink this list with a remediation plan; growing it is a policy change (IOS-POLICY-001).",
+  "findings": []
+}

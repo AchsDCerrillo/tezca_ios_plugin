@@ -63,6 +63,7 @@ Add `import Database` if it's missing.
 ## Verify
 1. **Build** the app scheme.
 2. **Tests:** the reference tests show the two that matter most: "observe emits after writes" and "refresh keeps pending rows". Use an in-memory store: `AppDatabase.inMemory(<Name>Models.all)` / `.inMemory(migrations:)` / `CoreDataStack(…, inMemory: true)`. Offer to add them via `make-tests`.
+3. **Quality gate** (when the project has `.tezca-quality/`): run `./quality quick` and fix what it reports with the `validate-quality` skill before you report. Most relevant: IOS-ARCH-010 (SwiftData only in `Data/Local`, DAOs are `@ModelActor actor`), IOS-ARCH-009 (entities never leave the data layer), IOS-ARCH-008 (no `@unchecked Sendable`).
 
 ## Output
 Name the entity, its fields (marking local-only ones), the DAO and data source methods, and where it's registered. Next step: `make-repository` to combine it with the remote data source.

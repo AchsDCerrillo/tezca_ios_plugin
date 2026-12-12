@@ -55,6 +55,7 @@ The remote data source is the only code that knows URLs and JSON shapes. Everyth
 ## Verify
 - **Build** the `<App>` scheme.
 - **Test:** offer a test with `make-tests` that uses `FakeAPIClient` (see `reference-feature/Tests/NotesFakes.swift`) and a decoding test with the user's real JSON sample. A decoding test catches contract mistakes before any UI exists.
+- **Quality gate** (when the project has `.tezca-quality/`): run `./quality quick` and fix what it reports with the `validate-quality` skill before you report. The rules this skill most often trips: IOS-ARCH-009 (DTOs stay in `Data/`, mapped in the repository) and IOS-ARCH-001 (endpoints of another feature).
 
 ## Output
 List the endpoints added, their DTOs, and the data source methods. Then suggest `make-repository` (or `make-usecase` for a remote-only action).

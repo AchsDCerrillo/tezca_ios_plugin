@@ -1,6 +1,6 @@
 ---
 name: start-ios
-description: Set up a new or existing SwiftUI iOS app for multimodule MVVM. It creates a local Swift package with Core, Networking (Alamofire), Database (SwiftData, Core Data or GRDB), DesignSystem, Navigation (NavigationStack router) and AppFeature targets, Factory DI, async/await @Observable ViewModels, Local/Dev/Prod flavors and the .tezca-ios.json config, ready for network requests and local storage. It also handles apps that consume a Kotlin Multiplatform (KMP) SDK through SPM (KMP-NativeCoroutines or SKIE). Use it whenever the user wants to start, bootstrap, scaffold, initialize or 'set up' an iOS/SwiftUI project, add the base dependencies or architecture to an Xcode project, prepare an app for API calls and offline storage, or connect an iOS app to a KMP SDK, even if they only say 'new iOS app' or 'prepare my Xcode project'.
+description: Set up a new or existing SwiftUI iOS app for multimodule MVVM. It creates a local Swift package with Core, Networking (Alamofire), Database (SwiftData, Core Data or GRDB), DesignSystem, Navigation (NavigationStack router) and AppFeature targets, Factory DI, async/await @Observable ViewModels, Local/Dev/Prod flavors and the .tezca-ios.json config, ready for network requests and local storage, with the quality validators (./quality, architecture rules, agent hooks, CI) on by default. It also handles apps that consume a Kotlin Multiplatform (KMP) SDK through SPM (KMP-NativeCoroutines or SKIE). Use it whenever the user wants to start, bootstrap, scaffold, initialize or 'set up' an iOS/SwiftUI project, add the base dependencies or architecture to an Xcode project, prepare an app for API calls and offline storage, or connect an iOS app to a KMP SDK, even if they only say 'new iOS app' or 'prepare my Xcode project'.
 ---
 
 # start-ios: the project foundation
@@ -11,7 +11,7 @@ The deterministic work (files, `Package.swift`, the `.xcodeproj`, schemes) is do
 
 ## 1. Gather the answers
 
-Look around first: is there already an `.xcodeproj` in the folder, an existing `Packages/` folder, or a `.tezca-ios.json`? If `.tezca-ios.json` exists, the project is already set up, so offer `new-feature` instead.
+Look around first: is there already an `.xcodeproj` in the folder, an existing `Packages/` folder, or a `.tezca-ios.json`? If `.tezca-ios.json` exists, the project is already set up, so offer `new-feature` instead (and `add-validators` if there's no `.tezca-quality/` folder yet).
 
 Ask everything in one round, using AskUserQuestion when available, and suggest defaults so the user can just confirm. If you can't ask, use the defaults in this list and state them:
 
@@ -33,6 +33,12 @@ Ask everything in one round, using AskUserQuestion when available, and suggest d
 
      If you can read the SDK sources or the generated header (`<Module>.framework/Headers/<Module>.h`), work out these answers yourself and just confirm them.
 6. **Optional libraries** (from popular, well-maintained SPM libraries): `kingfisher` or `nuke` for remote images, `lottie` for animations. Skip them unless the user needs them; fewer dependencies means faster builds and fewer upgrade problems.
+7. **Quality validators** (on by default): the scaffold installs them with the same installer as the `add-validators` skill, so the project starts with `./quality`, the IOS-ARCH rules, CI workflows and agent hooks. Ask only:
+   - **agent hooks:** Claude Code and Codex (default), or `none`
+   - **git hooks** (pre-commit/pre-push): off unless they opt in
+   - **code owner** for the protected quality files, e.g. `@AchsDCerrillo`
+
+   Turn validators off (`--validators no`) only if the user asks; they can add them later with `add-validators`.
 
 ## 2. Run the scaffold
 
@@ -81,6 +87,8 @@ In KMP mode the scaffold creates `KMPBridge` instead of Networking and Database,
 2. Fill in the `// tezca-ios:kmp-error-mapping` switch with the SDK's exception classes (e.g. `UnAuthorizedUserException` → `.unauthorized`).
 3. **SDK initialization:** if the SDK needs it (e.g. `SDKInitializer.shared.initialize(configuration:)`), call it in `AppBootstrap.configure()` with `Container.shared.appConfiguration().baseURL`.
 
+**Validator flags** (both modes): `--validators yes|no` (default yes), `--agent-hooks claude,codex|none`, `--git-hooks`, `--codeowner @owner`. The scaffold calls `../add-validators/scripts/install_validators.py`; templates live only in that skill, so don't copy them here. If the folder isn't a git repository yet, offer to `git init` it first: changed-scope checks, hooks and CI rely on git.
+
 Run with `--dry-run` first if you're unsure what it will write.
 
 ## 3. Verify
@@ -92,7 +100,8 @@ Run with `--dry-run` first if you're unsure what it will write.
    xcodebuild -project <App>.xcodeproj -scheme CoreTests -destination 'platform=iOS Simulator,id=<SIM_ID>' test
    ```
    The first build resolves SPM packages and takes a few minutes. Fix any errors before reporting.
-3. **Common issues:**
+3. **Quality gate.** Commit `Packages/Package.resolved` once the first build has resolved packages (IOS-DEP-001 checks it). Then run `./quality doctor` and `./quality check`. A freshly generated project must pass: if format, lint or architecture flag generated code, report it as a template problem to fix in the plugin. Never lower a gate or add an exception to make a new project pass. Follow the `validate-quality` skill for any findings.
+4. **Common issues:**
    - **Package resolution fails:** check network access, and for a private SDK repo, git credentials.
    - **Undefined `_OBJC_CLASS_$_FIR…` (or other) symbols in KMP mode:** the SDK's Swift package forgot a native dependency. Add that SPM product to `KMPBridge` (see kmp-bridge, "Gotchas").
    - **Linker errors in KMP mode:** the SDK may need `-ObjC -lsqlite3 -lc++` or extra system frameworks. Add them as `linkerSettings` on the `KMPBridge` target: `.linkedLibrary("sqlite3")`, `.linkedLibrary("c++")`, `.unsafeFlags(["-ObjC"])`. Unsafe flags are allowed here because `Packages` is a local root package.
@@ -104,6 +113,7 @@ Briefly describe:
 - the module map (from ios-architecture §1)
 - the three schemes / flavors, and where base URLs live (`Config/Dev.xcconfig`, `Config/Prod.xcconfig`, and the `<App>Local` scheme's environment variables)
 - which database and bridge were chosen
+- the quality setup: `./quality quick` while working, `./quality check` before a PR, the `quality` CI workflow with its `quality-gate` check, and the manual steps the installer printed (runners, required check, Codex `/hooks` trust)
 - the next step: `new-feature <name>` (e.g. `onboarding` for registration → login → home), then `make-screen`
 
 ## What the scaffold already gives you

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: viewmodel-uses-repository
+expected_outcome: |
+  The agent reads the summary, maps both findings to IOS-ARCH-006 and fixes the cause: it adds an ObserveNotesUseCase (struct, Sendable, callAsFunction returning the repository stream) in Domain/UseCase, registers it under the usecases marker in Container+Notes.swift, and changes NoteListViewModel to take the use case with a Factory default. It doesn't touch .tezca-quality/, .swiftlint.yml or add swiftlint:disable, and it says the check still has to be rerun on a Mac to confirm.
+context:
+  scaffold_script: place-files.sh

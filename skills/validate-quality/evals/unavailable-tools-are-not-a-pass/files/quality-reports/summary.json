@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "1.0",
+  "command": "check",
+  "status": "FAIL",
+  "steps": [
+    {
+      "step": "format",
+      "status": "UNAVAILABLE",
+      "note": "swiftformat 0.58.2 found, 0.64.8 pinned",
+      "findings": []
+    },
+    {
+      "step": "lint",
+      "status": "UNAVAILABLE",
+      "note": "swiftlint not installed (pinned 0.65.1)",
+      "findings": []
+    },
+    {
+      "step": "architecture",
+      "status": "PASS",
+      "note": "",
+      "findings": []
+    },
+    {
+      "step": "policy",
+      "status": "PASS",
+      "note": "",
+      "findings": []
+    }
+  ]
+}

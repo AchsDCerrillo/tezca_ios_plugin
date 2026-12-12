@@ -1,0 +1,14 @@
+#!/bin/sh
+# Tezca quality wrapper (managed by the add-validators skill; version in .tezca-quality/VERSION).
+# Finds the repository root from any subdirectory and runs the gate with an isolated python3.
+# Usage: ./quality <command> [options]   — run ./quality help for the list.
+set -eu
+dir=$(pwd)
+while [ "$dir" != "/" ]; do
+  if [ -f "$dir/.tezca-quality/config.json" ]; then
+    exec python3 -I -B "$dir/.tezca-quality/bin/quality.py" "$@"
+  fi
+  dir=$(dirname "$dir")
+done
+echo "quality: no .tezca-quality/config.json above $(pwd). Install with the add-validators skill." >&2
+exit 3

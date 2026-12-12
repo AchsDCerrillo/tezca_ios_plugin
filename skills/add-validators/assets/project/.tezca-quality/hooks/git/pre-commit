@@ -1,0 +1,9 @@
+#!/bin/sh
+# tezca-quality-hook (managed by add-validators). Fast checks on staged files; never reformats.
+root=$(git rev-parse --show-toplevel) || exit 1
+hook_dir=$(dirname "$0")
+if [ -x "$hook_dir/pre-commit.pre-tezca" ]; then
+  "$hook_dir/pre-commit.pre-tezca" "$@" || exit $?
+fi
+[ -x "$root/quality" ] || exit 0
+exec "$root/quality" quick --staged

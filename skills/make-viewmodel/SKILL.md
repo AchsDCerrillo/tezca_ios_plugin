@@ -51,6 +51,7 @@ The ViewModel turns use-case results into what the screen draws and turns user a
 ## Verify
 - **Build.**
 - **Tests:** offer ViewModel tests via `make-tests`. The reference tests construct the ViewModel with use cases over fake repositories, `await vm.start()` / `await vm.save()`, then assert on state. This works because the methods are plain `async`.
+- **Quality gate** (when the project has `.tezca-quality/`): run `./quality quick` and fix what it reports with the `validate-quality` skill before you report. Most relevant: IOS-ARCH-005 (`@MainActor @Observable final class`), IOS-ARCH-006 (use cases only), IOS-ARCH-007 (no stored Tasks), IOS-ARCH-016 (no SwiftUI import).
 
 ## Output
 List the state shape, the intents, how each maps to use cases, and the events the screen must handle. Next: `make-screen`.
