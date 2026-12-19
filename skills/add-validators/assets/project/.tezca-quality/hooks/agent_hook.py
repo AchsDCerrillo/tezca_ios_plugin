@@ -155,6 +155,16 @@ def summarize(root: Path, limit: int = 40) -> str:
     return "\n".join(lines)
 
 
+def only_unavailable(root: Path) -> bool:
+    """True when the check failed only because tools were missing, with no FAIL step."""
+    try:
+        s = json.loads((root / "quality-reports" / "summary.json").read_text())
+    except (FileNotFoundError, json.JSONDecodeError):
+        return False
+    statuses = [step.get("status") for step in s.get("steps", [])]
+    return "UNAVAILABLE" in statuses and "FAIL" not in statuses
+
+
 def stop(root: Path, payload: dict, agent: str, cfg: dict) -> int:
     hooks_cfg = cfg.get("hooks", {})
     globs = hooks_cfg.get("relevantGlobs", [])
@@ -166,6 +176,8 @@ def stop(root: Path, payload: dict, agent: str, cfg: dict) -> int:
     fp = fingerprint(root, globs)
     if fp == sess.get("start") or fp == st.get("lastPass"):
         return 0  # nothing relevant changed: no check while answering questions
+    if fp == sess.get("gaveUp"):
+        return 0  # already reported as blocked for exactly these sources; a new edit re-arms the gate
     lock = sd / "lock"
     if not acquire(lock):
         if agent == "claude":
@@ -184,8 +196,24 @@ def stop(root: Path, payload: dict, agent: str, cfg: dict) -> int:
         (sd / "state.json").write_text(json.dumps(st))
         return 0
     details = summarize(root) if code != 124 else "quality check timed out after %ss" % timeout
+    fp_now = fingerprint(root, globs)
+    if code != 124 and only_unavailable(root):
+        # Missing tools (no Xcode here, SwiftLint not installed...) can't be fixed by editing code, so
+        # no fix round is spent and the agent isn't blocked; it must still say the gate didn't run.
+        sess["gaveUp"] = fp_now
+        (sd / "state.json").write_text(json.dumps(st))
+        msg = ("Quality gate could not run here (tools unavailable); nothing was verified. Tell the user which "
+               "checks are UNAVAILABLE and that they still have to pass on a Mac or in CI:\n%s" % details)
+        if agent == "claude":
+            emit({"systemMessage": msg})
+        else:
+            sys.stderr.write(msg + "\n")
+        return 0
     if sess.get("rounds", 0) >= max_rounds:
+        # Remember the sources we gave up on instead of resetting the counter: otherwise the very next
+        # Stop would run the check again and block again, forever.
         sess["rounds"] = 0
+        sess["gaveUp"] = fp_now
         (sd / "state.json").write_text(json.dumps(st))
         msg = ("Quality gate still failing after %d automatic fix rounds. Stopping without claiming success; "
                "report these blockers to the user:\n%s" % (max_rounds, details))

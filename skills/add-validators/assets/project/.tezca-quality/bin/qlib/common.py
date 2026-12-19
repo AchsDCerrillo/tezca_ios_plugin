@@ -145,7 +145,12 @@ class Context:
         self.head = git(root, "rev-parse", "HEAD", check=False).strip() or "unknown"
 
     def layout(self, key: str, default=None):
-        return (self.config.get("layout") or {}).get(key, default)
+        value = (self.config.get("layout") or {}).get(key, default)
+        if key in ("packagesPath", "sourcesRoot", "testsRoot") and isinstance(value, str):
+            return norm_path(value) or "."
+        if key == "appSources" and isinstance(value, list):
+            return [norm_path(v) for v in value if norm_path(v)]
+        return value
 
     def gate(self, key: str, default=None):
         return (self.config.get("gates") or {}).get(key, default)
@@ -158,6 +163,21 @@ class Context:
 
 
 # ---------------------------------------------------------------- processes
+
+def norm_path(p: str) -> str:
+    """Repo-relative POSIX path without "./" or trailing slashes; "" for the repository root."""
+    import posixpath
+    if not p:
+        return ""
+    n = posixpath.normpath(p.replace("\\", "/"))
+    return "" if n == "." else n.rstrip("/")
+
+
+def join_prefix(prefix: str) -> str:
+    """Prefix for startswith() checks: "" for the root, otherwise "dir/"."""
+    n = norm_path(prefix)
+    return n + "/" if n else ""
+
 
 def which(tool: str) -> Optional[str]:
     return shutil.which(tool)
@@ -173,8 +193,11 @@ def run(cmd: List[str], cwd: Path, timeout: Optional[int] = None, env: Optional[
                               stdout=subprocess.PIPE if capture else None,
                               stderr=subprocess.PIPE if capture else None)
     except subprocess.TimeoutExpired as exc:
-        cp = subprocess.CompletedProcess(cmd, 124, stdout=exc.stdout or "", stderr="timeout after %ss" % timeout)
-        return cp
+        # TimeoutExpired carries bytes even with text=True; decode so callers can keep concatenating str.
+        partial = exc.stdout or ""
+        if isinstance(partial, bytes):
+            partial = partial.decode(errors="replace")
+        return subprocess.CompletedProcess(cmd, 124, stdout=partial, stderr="timeout after %ss" % timeout)
 
 
 def git(root: Path, *args: str, check: bool = True) -> str:

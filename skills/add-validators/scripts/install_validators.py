@@ -44,7 +44,7 @@ POLICY_TEMPLATES = (
     ".github/workflows/quality.yml", ".github/workflows/quality-weekly.yml", ".github/workflows/release-gate.yml",
     ".github/dependabot.yml",
 )
-GITIGNORE_LINES = ["quality-reports/", ".tezca-quality/arch-extract/.build/"]
+GITIGNORE_LINES = ["quality-reports/", ".tezca-quality/arch-extract/.build/", "xcuserdata/"]
 OUR_MARKER = "managed by the add-validators skill"
 
 
@@ -195,7 +195,12 @@ def plan_managed(root: Path, plan: Plan, manifest: dict) -> Dict[str, str]:
             plan.write(rel, src, executable, "update", "to %s" % VERSION)
         else:
             plan.add("conflict", rel, "edited locally since install; kept. Compare with the plugin copy and merge by hand")
-            new_manifest[rel] = manifest.get(rel, sha(cur))
+            # Keep the hash we installed, never the local one: recording the local hash would make the
+            # next run treat the user's file as ours and overwrite it.
+            if rel in manifest:
+                new_manifest[rel] = manifest[rel]
+            else:
+                new_manifest.pop(rel, None)
     return new_manifest
 
 
@@ -210,10 +215,23 @@ def plan_policy(root: Path, plan: Plan, info: dict, subs: Dict[str, str], args) 
             plan.write(rel, content, False, "create")
             continue
         if rel == ".tezca-quality/config.json":
-            merged = merge_missing_keys(json.loads(cur), json.loads(content))
-            out = (json.dumps(merged, indent=2) + "\n").encode()
-            if out != cur and json.loads(out) != json.loads(cur):
-                plan.write(rel, out, False, "merge", "added new keys; existing values kept")
+            have = json.loads(cur)
+            merged = merge_missing_keys(have, json.loads(content))
+            details = []
+            if merged != have:
+                details.append("added new keys; existing values kept")
+            # New protected paths only ever strengthen the policy, so they are added to existing installs.
+            want = json.loads(content).get("protectedPaths", [])
+            extra = [x for x in want if x not in merged.get("protectedPaths", [])]
+            if extra:
+                merged["protectedPaths"] = list(merged.get("protectedPaths", [])) + extra
+                details.append("protected %s" % ", ".join(extra))
+            # The user confirmed the inferred layout in this run: turn the architecture rules on.
+            if args.confirm_mapping and not merged.get("layout", {}).get("mappingConfirmed"):
+                merged.setdefault("layout", {})["mappingConfirmed"] = True
+                details.append("layout.mappingConfirmed set to true (--confirm-mapping)")
+            if merged != have:
+                plan.write(rel, (json.dumps(merged, indent=2) + "\n").encode(), False, "merge", "; ".join(details))
             continue
         if rel == ".tezca-quality/rules.json":
             have = json.loads(cur)

@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
 from .common import (FAIL, NOT_APPLICABLE, PASS, UNAVAILABLE, Context, Finding, StepResult,
-                     run, sha256_files, which)
+                     norm_path, run, sha256_files, which)
 
 UI_MODULES = {"SwiftUI", "UIKit", "AppKit"}
 PERSISTENCE_MODULES = {"SwiftData", "CoreData", "GRDB"}
@@ -29,9 +29,10 @@ DEFAULT_ALLOWED_PRODUCTS = ["FactoryKit", "GRDB", "Kingfisher", "NukeUI", "Lotti
 
 class Layout:
     def __init__(self, cfg: dict, exceptions: dict):
-        self.sources_root = cfg.get("sourcesRoot", "Packages/Sources").rstrip("/")
-        self.tests_root = cfg.get("testsRoot", "Packages/Tests").rstrip("/")
-        self.app_sources = [p.rstrip("/") for p in cfg.get("appSources", []) if p]
+        # Normalized so a package at the repository root ("./Sources") classifies like "Packages/Sources".
+        self.sources_root = norm_path(cfg.get("sourcesRoot", "Packages/Sources"))
+        self.tests_root = norm_path(cfg.get("testsRoot", "Packages/Tests"))
+        self.app_sources = [norm_path(p) for p in cfg.get("appSources", []) if norm_path(p)]
         self.suffix = cfg.get("featureSuffix", "Feature")
         self.root_module = cfg.get("compositionRoot", "AppFeature")
         self.infra = set(cfg.get("infrastructureModules", ["Core", "Networking", "Database", "DesignSystem", "Navigation", "KMPBridge"]))
@@ -176,6 +177,16 @@ def evaluate(facts: dict, package: Optional[dict], layout: Layout, enabled: Set[
                     add("IOS-ARCH-006", path, p.get("line", line),
                         "%s %s '%s' has type %s; ViewModels depend only on use cases" % (name, what, p.get("name"), bare),
                         "%s.%s: %s" % (name, p.get("name"), bare), name)
+                for attr in p.get("attributes", []):
+                    # Factory property wrappers: @Injected(\.notesRepository) var repository (no explicit type)
+                    m = re.match(r"(?:Injected|LazyInjected|WeakLazyInjected|InjectedObject|DynamicInjected)\s*\((.*)\)", attr)
+                    if m:
+                        key = re.findall(r"\.(\w+)", m.group(1))
+                        name_ = key[-1] if key else m.group(1)
+                        if not name_.endswith("UseCase"):
+                            add("IOS-ARCH-006", path, p.get("line", line),
+                                "%s injects %s with @%s; ViewModels depend only on use cases" % (name, name_, attr.split("(")[0]),
+                                "%s @%s %s" % (name, attr.split("(")[0], name_), name)
                 if bare == "Router" or bare == "AppNavigator":
                     add("IOS-ARCH-006", path, p.get("line", line),
                         "%s holds a %s; screens navigate, ViewModels expose state" % (name, bare),
@@ -425,8 +436,12 @@ def run_architecture(ctx: Context, update_baseline: bool = False) -> StepResult:
         dp = run(["swift", "package", "dump-package", "--package-path", str(pkg_dir)], ctx.root, timeout=600)
         if dp.returncode == 0:
             package = json.loads(dp.stdout)
-        else:
-            res.note = "dump-package failed, package-graph rule skipped: " + dp.stderr[-500:]
+        elif ctx.rule_enabled("IOS-ARCH-017"):
+            # An enabled rule that can't be evaluated is UNAVAILABLE, never a silent pass.
+            res.status = UNAVAILABLE
+            res.note = "swift package dump-package failed, so IOS-ARCH-017 can't be checked: " + dp.stderr[-500:]
+            res.duration = time.time() - started
+            return res
     layout = Layout(ctx.config.get("layout", {}), ctx.exceptions)
     enabled = {r["id"] for r in ctx.rules.get("rules", []) if r.get("enabled", True) and r.get("verifiable")}
     findings = evaluate(facts, package, layout, enabled)

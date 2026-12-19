@@ -18,7 +18,7 @@
   },
   "xcode": {
     "project": "__XCODE_PROJECT__",
-    "testSchemes": "auto",
+    "testTargets": "auto",
     "simulator": "iPhone 16",
     "simulatorOS": "latest",
     "destination": "",
@@ -73,6 +73,11 @@
     "note": "SonarQube Community has no native Swift analyzer. Swift is gated by this repository's own checks; do not create an empty Sonar project that would look like a PASS."
   },
   "protectedPaths": [
+    "quality",
+    ".tezca-quality/VERSION",
+    ".tezca-quality/bin/**",
+    ".tezca-quality/hooks/**",
+    ".tezca-quality/arch-extract/**",
     ".tezca-quality/config.json",
     ".tezca-quality/rules.json",
     ".tezca-quality/exceptions.json",

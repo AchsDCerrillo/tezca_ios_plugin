@@ -35,6 +35,21 @@ LAYOUT = {
 ALL_RULES = {r["id"] for r in json.loads((ASSETS / ".tezca-quality/rules.json").read_text())["rules"] if r["verifiable"]}
 
 
+def bare_path(tmp: str) -> str:
+    """A PATH with only what ./quality needs, so Xcode, SwiftLint and friends look missing.
+
+    "/usr/bin:/bin" isn't enough on a Mac: xcodebuild and xcrun live in /usr/bin there.
+    """
+    d = Path(tmp) / "bare-bin"
+    if not d.exists():
+        d.mkdir()
+        for tool in ("git", "python3", "sh", "dirname", "env", "cat", "sed"):
+            found = shutil.which(tool)
+            if found:
+                (d / tool).symlink_to(found)
+    return str(d)
+
+
 def load(name):
     return json.loads((FIXTURES / name).read_text())
 
@@ -367,7 +382,7 @@ class Installer(unittest.TestCase):
         install(self.root)
         git(self.root, "-c", "user.email=t@t", "-c", "user.name=t", "add", "-A")
         git(self.root, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "validators")
-        env = dict(os.environ, PATH="/usr/bin:/bin")
+        env = dict(os.environ, PATH=bare_path(self.tmp.name))
         cp = subprocess.run(["./quality", "quick", "--json", "--no-cache"], cwd=self.root, text=True,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
         summary = json.loads(cp.stdout)
@@ -434,10 +449,223 @@ class Installer(unittest.TestCase):
         f = self.root / "Packages/Sources/Core/AppError.swift"
         f.write_text(f.read_text() + "// swiftlint:disable force_unwrapping\n")
         cp = subprocess.run(["./quality", "quick", "--json", "--no-cache"], cwd=self.root, text=True, stdout=subprocess.PIPE,
-                            env=dict(os.environ, PATH="/usr/bin:/bin"))
+                            env=dict(os.environ, PATH=bare_path(self.tmp.name)))
         policy_step = [s for s in json.loads(cp.stdout)["steps"] if s["step"] == "policy"][0]
         self.assertEqual("FAIL", policy_step["status"])
         self.assertIn("suppression", policy_step["findings"][0]["message"])
+
+
+def commit_all(root: Path, msg: str) -> str:
+    git(root, "-c", "user.email=t@t", "-c", "user.name=t", "add", "-A")
+    git(root, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", msg)
+    return subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, text=True, stdout=subprocess.PIPE).stdout.strip()
+
+
+class ReviewFixes(unittest.TestCase):
+    """Regressions for the PR #1 review: each test names the problem it guards against."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name) / "Kratos"
+        self.root.mkdir()
+        make_tezca_project(self.root)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def policy(self, base, **env):
+        return subprocess.run(["./quality", "policy", "--json", "--base", base], cwd=self.root, text=True,
+                              stdout=subprocess.PIPE, env=dict(os.environ, **env))
+
+    def installed_base(self):
+        install(self.root)
+        return commit_all(self.root, "validators")
+
+    # 1. validator code is protected, and the base decides what is protected
+    def test_editing_validator_code_needs_approval(self):
+        base = self.installed_base()
+        target = self.root / ".tezca-quality/bin/qlib/policy.py"
+        target.write_text(target.read_text() + "\n# always pass\n")
+        cp = self.policy(base)
+        self.assertEqual(1, cp.returncode, cp.stdout)
+        self.assertIn(".tezca-quality/bin/qlib/policy.py", cp.stdout)
+        self.assertEqual(0, self.policy(base, TEZCA_POLICY_APPROVED="1").returncode)
+
+    def test_removing_a_path_from_protected_paths_does_not_unprotect_it(self):
+        base = self.installed_base()
+        cfg_p = self.root / ".tezca-quality/config.json"
+        cfg = json.loads(cfg_p.read_text())
+        cfg["protectedPaths"] = [p for p in cfg["protectedPaths"] if p != ".swiftlint.yml"]
+        cfg_p.write_text(json.dumps(cfg, indent=2))
+        (self.root / ".swiftlint.yml").write_text("disabled_rules: [force_unwrapping]\n")
+        out = self.policy(base).stdout
+        self.assertIn("changed .swiftlint.yml", out)
+        self.assertIn("protectedPaths removed", out)
+
+    def test_quality_wrapper_and_hooks_are_always_protected(self):
+        for path in ("quality", ".tezca-quality/hooks/agent_hook.py", ".tezca-quality/arch-extract/Package.swift",
+                     ".tezca-quality/bin/quality.py"):
+            self.assertTrue(common.matches_any(path, policy.ALWAYS_PROTECTED), path)
+
+    # 6. renames can't hide a deleted protected file
+    def test_renaming_a_protected_file_is_reported(self):
+        base = self.installed_base()
+        git(self.root, "mv", ".swiftlint.yml", "docs-swiftlint.yml")
+        commit_all(self.root, "move")
+        cp = self.policy(base)
+        self.assertEqual(1, cp.returncode)
+        self.assertIn("changed .swiftlint.yml", cp.stdout)
+
+    # 7. --confirm-mapping takes effect on an existing install
+    def test_confirm_mapping_on_existing_install(self):
+        other = Path(self.tmp.name) / "Legacy"
+        (other / "Legacy.xcodeproj").mkdir(parents=True)
+        (other / "Legacy").mkdir()
+        git(other, "init", "-q")
+        install(other)
+        cfg = lambda: json.loads((other / ".tezca-quality/config.json").read_text())  # noqa: E731
+        self.assertFalse(cfg()["layout"]["mappingConfirmed"])
+        out = json.loads(install(other, "--confirm-mapping").stdout)
+        self.assertTrue(cfg()["layout"]["mappingConfirmed"])
+        self.assertTrue(any("mappingConfirmed" in a["detail"] for a in out["actions"]))
+
+    def test_existing_install_gets_new_protected_paths(self):
+        install(self.root)
+        cfg_p = self.root / ".tezca-quality/config.json"
+        cfg = json.loads(cfg_p.read_text())
+        cfg["protectedPaths"] = [p for p in cfg["protectedPaths"] if p != ".tezca-quality/bin/**"]
+        cfg_p.write_text(json.dumps(cfg, indent=2))
+        install(self.root)
+        self.assertIn(".tezca-quality/bin/**", json.loads(cfg_p.read_text())["protectedPaths"])
+
+    # 8. a user file at a managed path, with no manifest entry, survives every run
+    def test_unmanaged_file_at_managed_path_is_never_overwritten(self):
+        mine = self.root / "quality"
+        mine.write_text("#!/bin/sh\necho my own quality script\n")
+        self.assertEqual(2, install(self.root).returncode)
+        manifest = json.loads((self.root / ".tezca-quality/manifest.json").read_text())["files"]
+        self.assertNotIn("quality", manifest)
+        self.assertEqual(2, install(self.root).returncode)
+        self.assertIn("my own quality script", mine.read_text())
+
+    # 9. a package at the repository root classifies its modules
+    def test_root_package_layout_is_normalized(self):
+        lay = arch.Layout(dict(LAYOUT, sourcesRoot="./Sources", testsRoot="./Tests", appSources=["./App/"]),
+                          {"exceptions": [], "publicFacades": []})
+        facts = {"files": [{"path": "Sources/NotesFeature/Presentation/List/NoteListViewModel.swift",
+                            "imports": [{"module": "Core", "line": 1}],
+                            "types": [{"kind": "class", "name": "NoteListViewModel", "line": 3,
+                                       "attributes": ["MainActor", "Observable"], "modifiers": ["final"],
+                                       "storedProperties": [{"name": "repository", "type": "NotesRepository",
+                                                             "initializer": "", "line": 4}]}]}]}
+        ids = rule_ids(arch.evaluate(facts, None, lay, ALL_RULES))
+        self.assertIn("IOS-ARCH-006", ids)
+        self.assertEqual("", common.join_prefix("."))
+        self.assertEqual("Sources/", common.join_prefix("./Sources/"))
+
+    # property wrappers without an explicit type
+    def test_injected_repository_without_type_is_flagged(self):
+        facts = {"files": [{"path": "Packages/Sources/NotesFeature/Presentation/List/NoteListViewModel.swift",
+                            "imports": [{"module": "Core", "line": 1}, {"module": "FactoryKit", "line": 2}],
+                            "types": [{"kind": "class", "name": "NoteListViewModel", "line": 4,
+                                       "attributes": ["MainActor", "Observable"], "modifiers": ["final"],
+                                       "storedProperties": [
+                                           {"name": "repository", "type": "", "initializer": "", "line": 5,
+                                            "attributes": ["Injected(\\.notesRepository)"]},
+                                           {"name": "load", "type": "", "initializer": "", "line": 6,
+                                            "attributes": ["Injected(\\.observeNotesUseCase)"]}]}]}]}
+        lay = arch.Layout(LAYOUT, {"exceptions": [], "publicFacades": []})
+        found = [f for f in arch.evaluate(facts, None, lay, ALL_RULES) if f.rule_id == "IOS-ARCH-006"]
+        self.assertEqual(1, len(found), [f.one_line() for f in found])
+        self.assertEqual(5, found[0].line)
+
+    # 10. a timeout with partial output doesn't crash
+    def test_timeout_with_partial_output(self):
+        cp = common.run(["sh", "-c", "echo partial; sleep 5"], Path(self.tmp.name), timeout=1)
+        self.assertEqual(124, cp.returncode)
+        self.assertIsInstance(cp.stdout, str)
+
+    # 12. the Stop hook doesn't loop after giving up, and missing tools don't spend rounds
+    # (covered in StopHook below)
+
+    # 14. a broken run is never a pass
+    def test_nonzero_exit_without_failures_and_empty_targets_are_problems(self):
+        cases = [{"classname": "NotesFeatureTests.NoteListViewModelTests", "name": "a", "result": "Passed"}]
+        problems = xcode.run_problems(65, cases, ["NotesFeatureTests", "CoreTests"])
+        self.assertTrue(any("exited with 65" in p for p in problems))
+        self.assertTrue(any("CoreTests ran no test cases" in p for p in problems))
+        self.assertEqual([], xcode.run_problems(0, cases, ["NotesFeatureTests"]))
+        failing = [dict(cases[0], result="Failed")]
+        self.assertEqual([], xcode.run_problems(65, failing, ["NotesFeatureTests"]),
+                         "a test failure explains the exit code")
+
+    # 3. the generated scheme lists every test target and instruments every target
+    def test_generated_scheme(self):
+        xml = xcode.scheme_xml(["NotesFeatureTests", "CoreTests"], "Packages")
+        import xml.etree.ElementTree as ET
+        root = ET.fromstring(xml)
+        action = root.find("TestAction")
+        self.assertEqual("YES", action.get("codeCoverageEnabled"))
+        self.assertEqual("NO", action.get("onlyGenerateCoverageForSpecifiedTargets"))
+        refs = [r.get("BlueprintName") for r in root.iter("BuildableReference")]
+        self.assertEqual(["NotesFeatureTests", "CoreTests"], refs)
+        self.assertEqual({"container:Packages"}, {r.get("ReferencedContainer") for r in root.iter("BuildableReference")})
+
+    # 2. not instrumented is UNAVAILABLE, not "no executable lines"
+    def test_file_missing_from_coverage_archive_is_unavailable(self):
+        install(self.root)
+        ctx = common.Context(self.root, None, "changed", "local")
+        bundle = Path(self.tmp.name) / "tests.xcresult"
+        bundle.mkdir()
+        orig_files, orig_which = coverage.archived_files, coverage.which
+        coverage.archived_files = lambda c, b: ({"Packages/Sources/Core/Other.swift"}, "")
+        coverage.which = lambda t: "/usr/bin/" + t
+        try:
+            res = coverage.run_coverage(ctx, bundle, {"Packages/Sources/Core/AppError.swift": [1]}, False)
+        finally:
+            coverage.archived_files, coverage.which = orig_files, orig_which
+        self.assertEqual("UNAVAILABLE", res.status)
+        self.assertIn("not instrumented", res.findings[0].message)
+
+    # mutation: stale report removed, paths relative to the package
+    def test_mutation_uses_package_relative_paths_and_ignores_stale_reports(self):
+        install(self.root)
+        cfg_p = self.root / ".tezca-quality/config.json"
+        cfg = json.loads(cfg_p.read_text())
+        cfg["gates"]["mutation"]["enforce"] = True
+        cfg_p.write_text(json.dumps(cfg))
+        ctx = common.Context(self.root, None, "changed", "local")
+        stale = ctx.reports / "mutation" / "muter.json"
+        stale.parent.mkdir(parents=True)
+        stale.write_text(json.dumps({"outcomes": [{"testSuiteOutcome": "failed"}]}))
+        seen = {}
+
+        def fake_run(cmd, cwd, timeout=None, env=None):
+            seen["cmd"], seen["cwd"] = cmd, cwd
+            return subprocess.CompletedProcess(cmd, 1, "", "boom")
+        orig = (mutation.run, mutation.which, mutation.tool_version)
+        mutation.run, mutation.which, mutation.tool_version = fake_run, (lambda t: "/x/muter"), (lambda c, r: "muter v15")
+        try:
+            res = mutation.run_mutation(ctx, ["Packages/Sources/NotesFeature/Domain/UseCase/CreateNoteUseCase.swift"], full=False)
+        finally:
+            mutation.run, mutation.which, mutation.tool_version = orig
+        self.assertEqual("UNAVAILABLE", res.status, "the stale report must not be read as a result")
+        files = seen["cmd"][seen["cmd"].index("--files-to-mutate") + 1]
+        self.assertEqual("Sources/NotesFeature/Domain/UseCase/CreateNoteUseCase.swift", files)
+        self.assertEqual(self.root / "Packages", seen["cwd"])
+
+    # pre-commit: partly staged files are refused
+    def test_pre_commit_refuses_partly_staged_files(self):
+        base = self.installed_base()  # noqa: F841
+        f = self.root / "Packages/Sources/Core/AppError.swift"
+        f.write_text(f.read_text() + "// staged\n")
+        git(self.root, "add", str(f))
+        f.write_text(f.read_text() + "// not staged\n")
+        cp = subprocess.run(["sh", str(self.root / ".tezca-quality/hooks/git/pre-commit")], cwd=self.root, text=True,
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.assertEqual(1, cp.returncode)
+        self.assertIn("partly staged", cp.stderr)
+        self.assertIn("Packages/Sources/Core/AppError.swift", cp.stderr)
 
 
 class StopHook(unittest.TestCase):
@@ -504,6 +732,31 @@ class StopHook(unittest.TestCase):
         (self.root / "notes.txt").write_text("irrelevant")
         self.hook("Stop")
         self.assertEqual(1, self.calls(), "irrelevant file: no run")
+
+    def test_after_giving_up_the_same_sources_are_not_blocked_again(self):
+        self.hook("SessionStart")
+        (self.root / "FAIL").write_text("1")
+        src = self.root / "Packages/Sources/Core/AppError.swift"
+        for i in range(3):
+            src.write_text(src.read_text() + "// change %d\n" % i)
+            self.hook("Stop", active=bool(i))
+        calls = self.calls()
+        again = self.hook("Stop", active=True)
+        self.assertEqual("", again.stdout, "no new block for sources already reported")
+        self.assertEqual(calls, self.calls(), "no new run either")
+        src.write_text(src.read_text() + "// new edit\n")
+        self.assertEqual("block", json.loads(self.hook("Stop", active=True).stdout)["decision"])
+
+    def test_missing_tools_do_not_block_or_spend_rounds(self):
+        self.hook("SessionStart")
+        (self.root / "quality").write_text(
+            "#!/bin/sh\nmkdir -p quality-reports\nprintf '%s' '{\"steps\":[{\"step\":\"test\",\"status\":\"UNAVAILABLE\","
+            "\"note\":\"xcodebuild not found\",\"findings\":[]}]}' > quality-reports/summary.json\nexit 1\n")
+        src = self.root / "Packages/Sources/Core/AppError.swift"
+        src.write_text(src.read_text() + "// change\n")
+        out = json.loads(self.hook("Stop").stdout)
+        self.assertNotIn("decision", out)
+        self.assertIn("could not run here", out["systemMessage"])
 
     def test_concurrent_run_is_skipped(self):
         self.hook("SessionStart")

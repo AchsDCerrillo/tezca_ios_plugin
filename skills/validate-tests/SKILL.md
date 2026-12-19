@@ -15,12 +15,12 @@ These checks need macOS with the pinned Xcode and simulator. If you're on Linux 
 
 | Command | What it runs | Rule |
 |---|---|---|
-| `./quality test` | every test target (one scheme per target) with coverage on; warnings in your own sources fail | IOS-TEST-002, IOS-BUILD-001 |
+| `./quality test` | every test target in one run (generated scheme, coverage on for app and package code); warnings in your own sources fail; a nonzero exit with no failing test, or a test target with zero tests, fails too | IOS-TEST-002, IOS-BUILD-001 |
 | `./quality coverage` | tests + coverage of the lines you changed vs the merge-base | IOS-TEST-001 |
 | `./quality mutation` | Muter on changed eligible logic (`--full` for everything) | IOS-TEST-003 |
 | `./quality snapshots` | `*SnapshotTests` targets in verify mode | IOS-TEST-004 |
 
-Reports: `quality-reports/tests/*-junit.xml` and `*.log`, `quality-reports/coverage/diff-coverage.json` (uncovered lines per file), `quality-reports/mutation/muter.json`, `quality-reports/snapshots/artifacts/` (reference, actual and diff images).
+Reports: `quality-reports/tests/tests-junit.xml` and `xcodebuild.log`, `quality-reports/coverage/diff-coverage.json` (uncovered lines per file), `quality-reports/mutation/muter.json`, `quality-reports/snapshots/artifacts/` (reference, actual and diff images).
 
 ## 2. Fix by finding
 
@@ -28,7 +28,7 @@ Reports: `quality-reports/tests/*-junit.xml` and `*.log`, `quality-reports/cover
 
 **Build warning in own sources (IOS-BUILD-001).** Fix it (unused value, deprecated API, concurrency warning). Third-party warnings aren't counted, so don't touch dependencies.
 
-**Coverage below the gate (IOS-TEST-001).** `diff-coverage.json` lists the uncovered changed lines. For each, write a test that exercises that branch **and asserts its observable result**: the returned value, the emitted state, the thrown `AppError`, the write to the fake repository, the queued outbox operation. Follow make-tests: fakes for repositories and the API client, in-memory databases, `await vm.start()` then `#expect(vm.state == …)`, `#expect(throws: AppError.validation(...))`. Async code: cover cancellation and error paths, not only the happy path. Don't test previews, generated code or pure SwiftUI layout for coverage's sake; if a changed line is genuinely untestable, tell the user rather than gaming the number.
+**Coverage below the gate (IOS-TEST-001).** `diff-coverage.json` lists the uncovered changed lines. For each, write a test that exercises that branch **and asserts its observable result**: the returned value, the emitted state, the thrown `AppError`, the write to the fake repository, the queued outbox operation. Follow make-tests: fakes for repositories and the API client, in-memory databases, `await vm.start()` then `#expect(vm.state == …)`, `#expect(throws: AppError.validation(...))`. Async code: cover cancellation and error paths, not only the happy path. Don't test previews, generated code or pure SwiftUI layout for coverage's sake; if a changed line is genuinely untestable, tell the user rather than gaming the number. A **not instrumented** finding (UNAVAILABLE) is a setup problem, not missing tests: the file's target isn't loaded by any test target or coverage is off. Add the feature's test target (new-feature/make-tests) or tell the user; don't count it as covered.
 
 **Surviving mutants (IOS-TEST-003).** Each survivor is a change to the code (a flipped comparison, a removed call) that no test noticed. Add the assertion that would notice: a boundary case for `<` vs `<=`, a check that the side effect happened. Timeouts and build errors are listed separately and aren't your score. While mutation is REPORT_ONLY, still fix obvious survivors in code you touched and report the score.
 

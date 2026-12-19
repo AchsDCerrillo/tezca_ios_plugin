@@ -19,20 +19,23 @@ With `toolchain.enforceVersions` on, a different SwiftLint, SwiftFormat or Xcode
 
 ## Verified in the plugin's own tests (Linux, Python 3.13)
 
-`python3 -m unittest discover -s tests` (40 tests):
+`python3 -m unittest discover -s tests` (57 tests):
 - every IOS-ARCH rule against positive (reference-shaped Notes feature) and negative facts, KMP variants, the package graph, exceptions without approver, facades, the baseline
 - differential coverage math, unified-diff parsing, xccov/xcresult/Muter parsers on sample JSON
 - policy weakening detection, `swiftlint:disable` detection, `TEZCA_POLICY_APPROVED`
 - installer: dry run writes nothing, second run changes nothing, foreign files kept, hooks merged, edited managed file → conflict, new keys/rules merged without changing values, non-Tezca layout stays off until confirmed
 - `./quality` contract on a machine without Xcode: report schema, exit codes, UNAVAILABLE fails `check`
-- Stop hook: no run without relevant changes, block twice then stop without claiming success, pass cached until sources change, concurrent run skipped
+- Stop hook: no run without relevant changes, block twice then stop without claiming success, pass cached until sources change, concurrent run skipped, no repeated block for sources it already gave up on, missing tools don't block or spend rounds
+- review fixes: validator code protected and the base deciding what's protected, renamed protected files reported, `--confirm-mapping` on an existing install, a user file at a managed path never overwritten, root-package paths, `@Injected(\.repo)` without a type, timeout output, nonzero `xcodebuild` exit and empty test targets, generated test scheme, not-instrumented files → UNAVAILABLE, Muter paths and stale reports, partly staged commits
+- the tests run with a PATH that only holds git, python3 and the shell, so they also pass on a Mac where `/usr/bin` has `xcodebuild`
 
 ## Pending: needs the Mac and a real CI run
 
 None of this has run yet. Don't treat it as working until it has.
 
 1. **Extractor build:** `swift build -c release --package-path .tezca-quality/arch-extract` with the runner's Xcode, then compare its facts for `skills/ios-architecture/assets/reference-*` with the expected clean result (the references must produce zero findings, except `OnboardingSession`, which must be registered in `publicFacades`).
-2. **xcodebuild per test-target scheme** from `Packages/`, result bundle formats of `xcresulttool get test-results tests` / `get build-results` on the pinned Xcode, `xccov view --archive --file` paths, and `xcresulttool merge`.
+2. **One xcodebuild test run from the repository root** with `-project` and the generated user scheme `TezcaQuality` (`<project>/xcuserdata/<user>.xcuserdatad/xcschemes/`): that Xcode accepts its `container:Packages` test references, that coverage covers package and app targets (`onlyGenerateCoverageForSpecifiedTargets="NO"`), and the fallback without a project (`<Package>-Package` scheme with `-only-testing`). Also the result bundle formats of `xcresulttool get test-results tests` / `get build-results` on the pinned Xcode, and `xccov view --archive --file-list` / `--file` paths.
+11. **Policy in CI:** the trusted-copy step (`git archive` of the base's `.tezca-quality/bin`), the live label lookup, the label removal on new commits and the merged-PR label on `main`.
 3. **SwiftLint/SwiftFormat on the templates and references:** measure, then tune `.swiftlint.yml`/`.swiftformat` so newly generated projects start clean (the start-ios acceptance criterion).
 4. **Muter spike:** Swift 6 language mode, the pinned Xcode, an iOS-only local package; confirm the CLI flags in `gates.mutation.command`, per-file scope, JSON output shape and runtime. If it can't mutate the target, keep mutation report-only and document why. No license needed; don't claim compatibility without a run.
 5. **Snapshot tests:** `TEST_RUNNER_SNAPSHOT_TESTING_RECORD` / `TEST_RUNNER_SNAPSHOT_ARTIFACTS` reach the simulator test process; images are stable across runs on the pinned simulator.

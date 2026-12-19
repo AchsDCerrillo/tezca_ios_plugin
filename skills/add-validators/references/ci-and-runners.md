@@ -34,8 +34,13 @@ The workflow alone doesn't stop a merge. On GitHub:
 
 1. A ruleset on `main`: require the `quality-gate` check and a PR review; no bypass for agent accounts or tokens.
 2. CODEOWNERS (`.github/CODEOWNERS`) owns the protected quality paths. CODEOWNERS only blocks when "require review from code owners" is on, and for private repositories that depends on the organization's plan. If the plan doesn't allow it, say so and keep merges manual; don't claim enforcement.
-3. Only humans may apply the `quality-policy-approved` label (it turns `TEZCA_POLICY_APPROVED=1` in CI). Agents with write tokens can add labels, so this is the residual risk CODEOWNERS and the ruleset cover. After applying it, re-run the workflow (label events don't trigger it).
-4. Keep analysis, agent and release tokens separate.
+3. Only humans may apply the `quality-policy-approved` label (it turns `TEZCA_POLICY_APPROVED=1` in CI). Agents with write tokens can add labels, so this is the residual risk CODEOWNERS and the ruleset cover. How the label works:
+   - CI reads it from the GitHub API at run time, not from the event, so after labeling a pull request you **re-run the failed jobs** (only `policy-and-dependencies` and `quality-gate` run again; the Mac job keeps its result).
+   - It approves the commits a human looked at. The first run after new commits removes it, and it has to be applied again (re-runs of that same run don't remove it).
+   - On `main`, a push made by merging a labeled pull request counts as approved, so an approved policy change doesn't turn `main` red.
+   - Fork pull requests get a read-only token and can't have the stale label removed; CI warns. This template targets private repositories without forks.
+4. Policy runs twice in the Linux job: once with the validator code from the **base commit** (a change can't weaken the check by editing `.tezca-quality/bin/`, `quality` or the hooks), and once from the change itself for the full Linux report. The change that first introduces the validators has no base copy and passes as bootstrap; review it through CODEOWNERS.
+5. Keep analysis, agent and release tokens separate.
 
 ## Dependabot
 

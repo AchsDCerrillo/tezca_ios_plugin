@@ -9,7 +9,7 @@ import SwiftParser
 import SwiftSyntax
 
 struct ImportFact: Encodable { let module: String; let line: Int }
-struct PropertyFact: Encodable { let name: String; let type: String; let initializer: String; let line: Int }
+struct PropertyFact: Encodable { let name: String; let type: String; let initializer: String; let attributes: [String]; let line: Int }
 struct ParamFact: Encodable { let name: String; let type: String; let `default`: String; let line: Int }
 struct RefFact: Encodable { let name: String; let line: Int }
 struct AccessFact: Encodable { let expr: String; let line: Int }
@@ -179,12 +179,21 @@ final class FactsVisitor: SyntaxVisitor {
         guard isDirectMember(node), !mods.contains("static"), !mods.contains("class"), let owner = stack.last else {
             return .visitChildren
         }
+        // Full attribute text without "@", so property wrappers keep their arguments:
+        // `@Injected(\.notesRepository)` -> "Injected(\.notesRepository)".
+        let attributes: [String] = node.attributes.compactMap { element -> String? in
+            if case .attribute(let attribute) = element {
+                return String(attribute.trimmedDescription.dropFirst())
+            }
+            return nil
+        }
         for binding in node.bindings where isStored(binding) {
             let initializer = binding.initializer?.value.trimmedDescription ?? ""
             owner.storedProperties.append(PropertyFact(
                 name: binding.pattern.trimmedDescription,
                 type: binding.typeAnnotation?.type.trimmedDescription ?? "",
                 initializer: String(initializer.prefix(120)),
+                attributes: attributes,
                 line: line(binding)))
         }
         return .visitChildren

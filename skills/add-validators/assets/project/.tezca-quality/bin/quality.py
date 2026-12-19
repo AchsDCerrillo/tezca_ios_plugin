@@ -91,7 +91,8 @@ def main(argv=None) -> int:
     if a.command == "weekly":
         mode = "weekly"
     base = resolve_base(root, a.base)
-    full = a.full or a.command in ("weekly",) or base is None
+    # weekly and baseline measure the whole project, never just the diff against a base.
+    full = a.full or a.command in ("weekly", "baseline") or base is None
     ctx = Context(root, base, "full" if full else "changed", mode)
     started = time.time()
 
@@ -159,7 +160,7 @@ def main(argv=None) -> int:
         else:
             results.append(xcode.run_tests(ctx, snapshot=True, record=a.record)[0])
     elif cmd in ("check", "ci", "weekly", "baseline"):
-        if cmd == "weekly":
+        if cmd in ("weekly", "baseline"):
             ctx.scope = "full"
         quick_steps()
         if linux_steps:

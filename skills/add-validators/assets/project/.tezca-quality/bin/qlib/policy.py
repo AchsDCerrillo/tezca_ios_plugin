@@ -16,6 +16,39 @@ from .common import FAIL, NOT_APPLICABLE, PASS, Context, Finding, StepResult, gi
 
 SNAPSHOT_GLOB = "**/__Snapshots__/**"
 
+# The validator's own code and wiring. Protected even if an older config.json doesn't list them.
+ALWAYS_PROTECTED = [
+    "quality",
+    ".tezca-quality/VERSION",
+    ".tezca-quality/bin/**",
+    ".tezca-quality/hooks/**",
+    ".tezca-quality/arch-extract/**",
+    ".tezca-quality/config.json",
+    ".tezca-quality/rules.json",
+    ".tezca-quality/exceptions.json",
+    ".tezca-quality/arch-baseline.json",
+]
+
+
+def policy_changed_paths(ctx: Context) -> List[str]:
+    """Every path added, modified or deleted since the base, renames split into delete + add.
+
+    `--no-renames` matters: with rename detection a protected file moved elsewhere shows up only
+    under its new name, and the deletion of the protected path would go unnoticed.
+    """
+    out = set()
+    if ctx.mode == "ci":
+        out.update(_split(git(ctx.root, "diff", "--name-only", "--no-renames", ctx.base, "HEAD", check=False)))
+    else:
+        # base..worktree, staged and unstaged together, plus files git doesn't track yet.
+        out.update(_split(git(ctx.root, "diff", "--name-only", "--no-renames", ctx.base, check=False)))
+        out.update(_split(git(ctx.root, "ls-files", "--others", "--exclude-standard", check=False)))
+    return sorted(out)
+
+
+def _split(text: str) -> List[str]:
+    return [l.strip() for l in (text or "").splitlines() if l.strip()]
+
 
 def _base_json(ctx: Context, rel: str) -> Optional[dict]:
     if not ctx.base:
@@ -105,11 +138,11 @@ def run_policy(ctx: Context, changed: List[str], approved: Optional[bool] = None
         res.note = "validators introduced in this change (no policy at the base); review it through CODEOWNERS"
         res.metrics = {"bootstrap": True}
         return res
-    protected = ctx.config.get("protectedPaths", [])
-    touched = [p for p in changed if matches_any(p, protected)]
-    # Deleting a protected file is a change too.
-    deleted = [l.strip() for l in git(ctx.root, "diff", "--name-only", "--diff-filter=D", ctx.base, check=False).splitlines() if l.strip()]
-    touched += [p for p in deleted if matches_any(p, protected) and p not in touched]
+    # The trusted base decides what is protected: a change can't unprotect itself by editing the list.
+    base_cfg = _base_json(ctx, ".tezca-quality/config.json") or {}
+    protected = sorted(set(base_cfg.get("protectedPaths", [])) | set(ctx.config.get("protectedPaths", []))
+                       | set(ALWAYS_PROTECTED))
+    touched = sorted(p for p in set(changed) | set(policy_changed_paths(ctx)) if matches_any(p, protected))
     weak = weakenings(
         _base_json(ctx, ".tezca-quality/config.json"), _cur_json(ctx, ".tezca-quality/config.json"),
         _base_json(ctx, ".tezca-quality/rules.json"), _cur_json(ctx, ".tezca-quality/rules.json"),

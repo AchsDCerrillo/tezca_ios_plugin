@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 from .common import (FAIL, NOT_APPLICABLE, PASS, REPORT_ONLY, UNAVAILABLE, Context, Finding, StepResult,
-                     run, tool_version, which)
+                     join_prefix, run, tool_version, which)
 
 KILLED = {"failed", "runtimeError", "killed"}
 SURVIVED = {"passed", "survived"}
@@ -67,7 +67,7 @@ def score(counts: Dict[str, int]) -> Optional[float]:
 
 
 def _eligible(ctx: Context, path: str) -> bool:
-    src = ctx.layout("sourcesRoot", "Packages/Sources") + "/"
+    src = join_prefix(ctx.layout("sourcesRoot", "Packages/Sources"))
     if not path.startswith(src) or not path.endswith(".swift"):
         return False
     parts = path[len(src):].split("/")
@@ -97,6 +97,11 @@ def run_mutation(ctx: Context, files: List[str], full: bool) -> StepResult:
     out = ctx.reports / "mutation"
     out.mkdir(parents=True, exist_ok=True)
     report = out / "muter.json"
+    if report.exists():
+        report.unlink()  # a stale report from an earlier run must never be read as this run's result
+    pkg_prefix = join_prefix(ctx.layout("packagesPath", "Packages"))
+    # Muter runs inside the package, so the files it mutates are given relative to it.
+    targets = [t[len(pkg_prefix):] if pkg_prefix and t.startswith(pkg_prefix) else t for t in targets]
     template = m.get("command") or ["muter", "run", "--format", "json", "--output", "{report}"]
     cmd = []
     for part in template:

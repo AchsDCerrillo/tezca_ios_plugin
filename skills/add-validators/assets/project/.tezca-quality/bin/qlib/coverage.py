@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-from .common import FAIL, NOT_APPLICABLE, PASS, UNAVAILABLE, Context, Finding, StepResult, run, which
+from .common import FAIL, NOT_APPLICABLE, PASS, UNAVAILABLE, Context, Finding, StepResult, join_prefix, run, which
 
 
 def normalize_xccov(data, root: Path) -> Dict[str, Dict[int, int]]:
@@ -75,6 +75,20 @@ def collapse(lines: List[int]) -> str:
     return ",".join(str(a) if a == b else "%d-%d" % (a, b) for a, b in ranges)
 
 
+def archived_files(ctx: Context, bundle: Path) -> Tuple[Optional[set], str]:
+    """Repo-relative paths that the coverage archive instrumented, or (None, error)."""
+    cp = run(["xcrun", "xccov", "view", "--archive", "--file-list", str(bundle)], ctx.root, timeout=300)
+    if cp.returncode != 0:
+        return None, "xccov --file-list failed: " + (cp.stderr or "")[-300:]
+    root_s = str(ctx.root.resolve())
+    out = set()
+    for line in cp.stdout.splitlines():
+        line = line.strip()
+        if line.startswith(root_s + "/"):
+            out.add(line[len(root_s) + 1:])
+    return out, ""
+
+
 def export_file_coverage(ctx: Context, bundle: Path, rel_paths: List[str]) -> Tuple[Dict[str, Dict[int, int]], str]:
     if not which("xcrun"):
         return {}, "xcrun not found"
@@ -111,17 +125,37 @@ def run_coverage(ctx: Context, bundle: Optional[Path], changed: Dict[str, List[i
         res.status = UNAVAILABLE
         res.note = "no test result bundle; the test step didn't produce coverage"
         return res
-    src_root = ctx.layout("sourcesRoot", "Packages/Sources") + "/"
-    app_roots = [a + "/" for a in ctx.layout("appSources", []) or []]
+    src_root = join_prefix(ctx.layout("sourcesRoot", "Packages/Sources"))
+    app_roots = [join_prefix(a) for a in ctx.layout("appSources", []) or []]
+    tests_root = join_prefix(ctx.layout("testsRoot", "Packages/Tests"))
 
     def eligible(p: str) -> bool:
         if not p.endswith(".swift"):
             return False
-        if "/Tests/" in p or p.endswith("Tests.swift") or "/Preview" in p:
+        if (tests_root and p.startswith(tests_root)) or "/Tests/" in p or p.endswith("Tests.swift") or "/Preview" in p:
             return False
         return p.startswith(src_root) or any(p.startswith(a) for a in app_roots)
 
     targets = [p for p in changed if eligible(p)]
+    if not targets:
+        res.status = NOT_APPLICABLE
+        res.note = "no changed app or package sources"
+        return res
+    archived, err = archived_files(ctx, bundle)
+    if err:
+        res.status = UNAVAILABLE
+        res.note = err
+        return res
+    missing = [p for p in targets if p not in archived]
+    if missing:
+        # Not instrumented is a setup problem (target outside the test scheme, coverage off), not
+        # "no executable lines": it can't be measured, so it fails as UNAVAILABLE.
+        res.status = UNAVAILABLE
+        res.note = "%d changed source file(s) not in the coverage archive (target not instrumented or not loaded by any test)" % len(missing)
+        for p in missing:
+            res.findings.append(Finding("IOS-TEST-001", "not instrumented: no coverage data for this file", p, 0,
+                                        "not instrumented " + p))
+        return res
     data, err = export_file_coverage(ctx, bundle, targets)
     if err:
         res.status = UNAVAILABLE
@@ -132,7 +166,7 @@ def run_coverage(ctx: Context, bundle: Optional[Path], changed: Dict[str, List[i
         res.metrics["global"] = global_report(ctx, bundle)
     if pct is None:
         res.status = NOT_APPLICABLE
-        res.note = "no executable changed lines in app or package sources"
+        res.note = "changed sources are instrumented but no changed line is executable"
         return res
     res.metrics.update({"diffCoverage": round(pct, 2), "coveredLines": cov, "executableLines": exe})
     out = ctx.reports / "coverage"

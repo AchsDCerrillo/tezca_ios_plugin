@@ -20,18 +20,78 @@ concurrency:
 
 env:
   TEZCA_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
-  TEZCA_POLICY_APPROVED: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'quality-policy-approved') && '1' || '0' }}
 
 jobs:
   linux:
     name: policy-and-dependencies
     runs-on: __LINUX_RUNNER__
     timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write # read the approval label live; drop it when new commits arrive
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
+      # The approval label is read from the API, never from the event payload, so labeling and then
+      # re-running the failed jobs works. A label applied before new commits doesn't approve them: the
+      # first run after a push removes it. On main, the merged pull request's label carries over.
+      - name: Policy approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          ATTEMPT: ${{ github.run_attempt }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.sha }}
+        run: |
+          python3 -I - <<'PY'
+          import json, os, urllib.parse, urllib.request
+          api = os.environ.get("GITHUB_API_URL", "https://api.github.com")
+          repo, label = os.environ["REPO"], "quality-policy-approved"
+          def call(method, path):
+              req = urllib.request.Request(api + path, method=method, headers={
+                  "Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                  "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"})
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  body = r.read()
+                  return json.loads(body) if body else None
+          approved = False
+          if os.environ["EVENT"] == "pull_request":
+              pr = os.environ["PR"]
+              names = [l["name"] for l in call("GET", "/repos/%s/issues/%s/labels?per_page=100" % (repo, pr))]
+              if label in names and os.environ.get("ACTION") == "synchronize" and os.environ.get("ATTEMPT") == "1":
+                  try:
+                      call("DELETE", "/repos/%s/issues/%s/labels/%s" % (repo, pr, urllib.parse.quote(label)))
+                      print("Removed %s: it approved earlier commits, not these." % label)
+                  except Exception as exc:  # fork PRs get a read-only token
+                      print("::warning::could not remove the stale %s label: %s" % (label, exc))
+                  names.remove(label)
+              approved = label in names
+          elif os.environ["EVENT"] == "push":
+              sha = os.environ["SHA"]
+              for p in call("GET", "/repos/%s/commits/%s/pulls" % (repo, sha)) or []:
+                  if p.get("merged_at") and p.get("merge_commit_sha") == sha and label in [l["name"] for l in p.get("labels", [])]:
+                      approved = True
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write("TEZCA_POLICY_APPROVED=%s\n" % ("1" if approved else "0"))
+          print("quality policy approved by label: %s" % approved)
+          PY
+      # Policy runs with the validator code from the trusted base commit, so a change can't weaken the
+      # check by editing the checker. The change that introduces the validators has no base copy.
+      - name: Policy (trusted copy from the base commit)
+        run: |
+          if [ -n "$TEZCA_BASE_SHA" ] && git cat-file -e "$TEZCA_BASE_SHA:.tezca-quality/bin/quality.py" 2>/dev/null; then
+            trusted="$RUNNER_TEMP/tezca-trusted"
+            rm -rf "$trusted" && mkdir -p "$trusted"
+            git archive "$TEZCA_BASE_SHA" .tezca-quality/bin | tar -x -C "$trusted"
+            python3 -I -B "$trusted/.tezca-quality/bin/quality.py" policy --base "$TEZCA_BASE_SHA"
+          else
+            echo "No validators at the base commit: this change introduces them (bootstrap)."
+            ./quality policy --base "$TEZCA_BASE_SHA"
+          fi
       - name: Policy and dependencies
         run: ./quality ci --only linux
       - name: Upload reports
