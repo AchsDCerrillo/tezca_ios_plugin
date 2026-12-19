@@ -105,6 +105,18 @@ def export_file_coverage(ctx: Context, bundle: Path, rel_paths: List[str]) -> Tu
     return merged, ""
 
 
+def report_targets(ctx: Context, bundle: Path) -> set:
+    """Target names in the coverage report, without extensions ("Core.framework" -> "Core")."""
+    cp = run(["xcrun", "xccov", "view", "--report", "--json", str(bundle)], ctx.root, timeout=300)
+    if cp.returncode != 0:
+        return set()
+    try:
+        data = json.loads(cp.stdout)
+    except json.JSONDecodeError:
+        return set()
+    return {str(t.get("name", "")).split(".")[0] for t in data.get("targets", []) if t.get("name")}
+
+
 def global_report(ctx: Context, bundle: Path) -> dict:
     cp = run(["xcrun", "xccov", "view", "--report", "--json", str(bundle)], ctx.root, timeout=300)
     if cp.returncode != 0:
@@ -146,22 +158,38 @@ def run_coverage(ctx: Context, bundle: Optional[Path], changed: Dict[str, List[i
         res.status = UNAVAILABLE
         res.note = err
         return res
+    def module_of(p: str) -> str:
+        if src_root and p.startswith(src_root) or not src_root:
+            return "pkg:" + p[len(src_root):].split("/", 1)[0]
+        return "app:" + next((a for a in app_roots if p.startswith(a)), "")
+
+    instrumented = {module_of(f) for f in archived if eligible(f)}
+    instrumented |= {"pkg:" + t for t in report_targets(ctx, bundle)}
     missing = [p for p in targets if p not in archived]
-    if missing:
-        # Not instrumented is a setup problem (target outside the test scheme, coverage off), not
-        # "no executable lines": it can't be measured, so it fails as UNAVAILABLE.
+    not_instrumented = [p for p in missing if module_of(p) not in instrumented]
+    # A file missing from an instrumented module has no executable code (a protocol, a type with only
+    # stored properties): nothing to cover, so it doesn't count at all.
+    targets = [p for p in targets if p in archived]
+    if not_instrumented:
+        # A module with no coverage data at all is a setup problem (target outside the test scheme,
+        # coverage off), not "no executable lines": it can't be measured, so it fails as UNAVAILABLE.
         res.status = UNAVAILABLE
-        res.note = "%d changed source file(s) not in the coverage archive (target not instrumented or not loaded by any test)" % len(missing)
-        for p in missing:
-            res.findings.append(Finding("IOS-TEST-001", "not instrumented: no coverage data for this file", p, 0,
-                                        "not instrumented " + p))
+        res.note = "%d changed source file(s) in modules without coverage data (target not instrumented or not loaded by any test)" % len(not_instrumented)
+        for p in not_instrumented:
+            res.findings.append(Finding("IOS-TEST-001", "not instrumented: module %s has no coverage data" % module_of(p).split(":", 1)[1],
+                                        p, 0, "not instrumented " + p))
+        return res
+    if not targets:
+        res.status = NOT_APPLICABLE
+        res.note = "changed sources have no executable code"
         return res
     data, err = export_file_coverage(ctx, bundle, targets)
     if err:
         res.status = UNAVAILABLE
         res.note = err
         return res
-    pct, cov, exe, uncovered = diff_coverage(changed, data, eligible)
+    measured = set(targets)
+    pct, cov, exe, uncovered = diff_coverage(changed, data, lambda p: p in measured)
     if informative_global:
         res.metrics["global"] = global_report(ctx, bundle)
     if pct is None:

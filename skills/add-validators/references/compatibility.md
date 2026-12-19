@@ -19,14 +19,14 @@ With `toolchain.enforceVersions` on, a different SwiftLint, SwiftFormat or Xcode
 
 ## Verified in the plugin's own tests (Linux, Python 3.13)
 
-`python3 -m unittest discover -s tests` (57 tests):
+`python3 -m unittest discover -s tests` (58 tests):
 - every IOS-ARCH rule against positive (reference-shaped Notes feature) and negative facts, KMP variants, the package graph, exceptions without approver, facades, the baseline
 - differential coverage math, unified-diff parsing, xccov/xcresult/Muter parsers on sample JSON
 - policy weakening detection, `swiftlint:disable` detection, `TEZCA_POLICY_APPROVED`
 - installer: dry run writes nothing, second run changes nothing, foreign files kept, hooks merged, edited managed file → conflict, new keys/rules merged without changing values, non-Tezca layout stays off until confirmed
 - `./quality` contract on a machine without Xcode: report schema, exit codes, UNAVAILABLE fails `check`
 - Stop hook: no run without relevant changes, block twice then stop without claiming success, pass cached until sources change, concurrent run skipped, no repeated block for sources it already gave up on, missing tools don't block or spend rounds
-- review fixes: validator code protected and the base deciding what's protected, renamed protected files reported, `--confirm-mapping` on an existing install, a user file at a managed path never overwritten, root-package paths, `@Injected(\.repo)` without a type, timeout output, nonzero `xcodebuild` exit and empty test targets, generated test scheme, not-instrumented files → UNAVAILABLE, Muter paths and stale reports, partly staged commits
+- review fixes: validator code protected and the base deciding what's protected, renamed protected files reported, `--confirm-mapping` on an existing install, a user file at a managed path never overwritten, root-package paths, `@Injected(\.repo)` without a type, timeout output, nonzero `xcodebuild` exit and empty test targets, generated test scheme, a module with no coverage data → UNAVAILABLE while a file with no executable code → N/A, Muter paths and stale reports, partly staged commits
 - the tests run with a PATH that only holds git, python3 and the shell, so they also pass on a Mac where `/usr/bin` has `xcodebuild`
 
 ## Pending: needs the Mac and a real CI run

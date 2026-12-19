@@ -611,21 +611,31 @@ class ReviewFixes(unittest.TestCase):
         self.assertEqual(["NotesFeatureTests", "CoreTests"], refs)
         self.assertEqual({"container:Packages"}, {r.get("ReferencedContainer") for r in root.iter("BuildableReference")})
 
-    # 2. not instrumented is UNAVAILABLE, not "no executable lines"
-    def test_file_missing_from_coverage_archive_is_unavailable(self):
+    # 2. not instrumented is UNAVAILABLE; no executable code is N/A, never 0 %
+    def coverage_with_archive(self, archived, targets=()):
         install(self.root)
         ctx = common.Context(self.root, None, "changed", "local")
         bundle = Path(self.tmp.name) / "tests.xcresult"
-        bundle.mkdir()
-        orig_files, orig_which = coverage.archived_files, coverage.which
-        coverage.archived_files = lambda c, b: ({"Packages/Sources/Core/Other.swift"}, "")
+        bundle.mkdir(exist_ok=True)
+        orig = (coverage.archived_files, coverage.which, coverage.report_targets)
+        coverage.archived_files = lambda c, b: (set(archived), "")
         coverage.which = lambda t: "/usr/bin/" + t
+        coverage.report_targets = lambda c, b: set(targets)
         try:
-            res = coverage.run_coverage(ctx, bundle, {"Packages/Sources/Core/AppError.swift": [1]}, False)
+            return coverage.run_coverage(ctx, bundle, {"Packages/Sources/Core/AppError.swift": [1]}, False)
         finally:
-            coverage.archived_files, coverage.which = orig_files, orig_which
+            coverage.archived_files, coverage.which, coverage.report_targets = orig
+
+    def test_module_missing_from_coverage_archive_is_unavailable(self):
+        res = self.coverage_with_archive({"Packages/Tests/CoreTests/SyncEngineTests.swift"})
         self.assertEqual("UNAVAILABLE", res.status)
         self.assertIn("not instrumented", res.findings[0].message)
+
+    def test_file_without_executable_code_in_instrumented_module_is_not_applicable(self):
+        res = self.coverage_with_archive({"Packages/Sources/Core/Other.swift"})
+        self.assertEqual("NOT_APPLICABLE", res.status, res.note)
+        res = self.coverage_with_archive(set(), targets={"Core"})
+        self.assertEqual("NOT_APPLICABLE", res.status, res.note)
 
     # mutation: stale report removed, paths relative to the package
     def test_mutation_uses_package_relative_paths_and_ignores_stale_reports(self):
