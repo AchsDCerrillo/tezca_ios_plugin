@@ -25,6 +25,9 @@ The app can be **fully native**, or a **Kotlin Multiplatform SDK consumer**. In 
 | `make-tests` | Swift Testing suites for every layer, using fakes and in-memory databases. |
 | `kmp-bridge` | Connects a KMP SDK: KMP-NativeCoroutines or SKIE, `ResultState`/`KotlinThrowable` → Swift, SDK ViewModel adapters, and upgrades. |
 | `ios-architecture` | The shared rulebook every skill reads. It also holds **compiled and tested reference code** in `skills/ios-architecture/assets/`. |
+| `add-validators` | Installs the quality validators in a new or existing project, idempotently: the `./quality` command, the rule catalog and thresholds, Claude Code/Codex hooks, opt-in git hooks, CI/weekly/release-gate workflows, Dependabot and CODEOWNERS. `start-ios` runs it by default. |
+| `validate-quality` | Runs `./quality quick`/`check`, reads findings by rule ID and fixes the code (format, lint, architecture, dependencies), at most two rounds, never by touching the policy. |
+| `validate-tests` | Runs tests, differential coverage, mutation and snapshots, and closes the gaps with tests that assert behavior; never deletes tests or re-records snapshots to get green. |
 
 Agent: **`ios-architect`**, a read-only reviewer that checks a feature against the rules.
 
@@ -37,6 +40,22 @@ Agent: **`ios-architect`**, a read-only reviewer that checks a feature against t
 - **UI:** theme tokens with light and dark values, String Catalogs per module (en + es), and `#Preview`s for every screen.
 
 Everything in `skills/start-ios/assets/templates` and `skills/ios-architecture/assets` has been built with Xcode and passes its Swift Testing suites on the iOS simulator. The KMP mode was also built against a real SDK (DeepDecibelsSDK 1.4.0).
+
+## Quality gates
+
+Conventions only help if something checks them. Projects set up by `start-ios` (or adopted with `add-validators`) get a `./quality` command:
+
+| Command | Checks |
+|---|---|
+| `./quality quick` | SwiftFormat, SwiftLint (`--strict`), architecture rules over the module graph, protected-policy changes |
+| `./quality check` | quick + dependency pins + unit tests on the pinned simulator + own-source warnings + **differential coverage** (70% of changed lines) |
+| `./quality ci` / `weekly` | what CI and the Sunday audit run (mutation with Muter, snapshots, global coverage) |
+
+Architecture rules (`IOS-ARCH-001`…`017`) are evaluated over facts that a small SwiftSyntax tool extracts: features never import each other, ViewModels are `@MainActor @Observable final` and depend only on use cases, Domain has no UI/persistence/network imports, DTOs and entities don't leave the data layer, SwiftData stays in `Data/Local`, no `@unchecked Sendable` without an approved exception, minimal public API, DI registrations in `DI/`. Each finding has a rule ID, file and line, and the catalog says how to fix it.
+
+**Local first, CI enforced.** A Stop hook (Claude Code, Codex) runs `./quality check` when sources changed and hands the findings back to the agent, at most two rounds; git hooks are opt-in. CI (`.github/workflows/quality.yml`) runs on the TezcaCode Linux runner and the `tezca-apple` Mac runner, and the `quality-gate` check is the one to require. Quality policy files are protected: loosening a threshold, disabling a rule or adding an exception fails CI until a human approves it. Sonar Community has no Swift analyzer, so iOS projects are gated by these checks instead. Details: `skills/add-validators/references/`.
+
+Plugin tests (no Mac needed): `python3 -m unittest discover -s tests`.
 
 ## Install
 
@@ -144,12 +163,16 @@ The script only updates or removes folders it installed itself (they carry a `.t
 /tezca-ios-development:make-screen        → "login: POST auth/login {email,password} → {access_token, user}; online only"
 /tezca-ios-development:make-screen        → "workout history list from GET workouts?page=1, must work offline"
 /tezca-ios-development:make-tests
+./quality check                           → or let the Stop hook run it; fix with validate-quality / validate-tests
+
+# existing app
+/tezca-ios-development:add-validators     → dry run, confirm the module mapping, install, ./quality baseline
 ```
 
 ## Requirements
 
-macOS with Xcode 16+ (Swift 6), an iOS 17+ simulator, and python3 for the scaffold scripts.
+macOS with Xcode 16+ (Swift 6), an iOS 17+ simulator, and python3 for the scaffold scripts. The quality checks also need SwiftLint and SwiftFormat at the versions pinned in `.tezca-quality/config.json` (Muter for mutation testing).
 
 ## Development
 
-`evals/evals.json` holds end-to-end scenarios for the skill-creator eval loop. The `*-workspace/` folders it creates are git-ignored.
+`evals/evals.json` holds end-to-end scenarios for the skill-creator eval loop; the new skills keep theirs as case folders in `skills/<skill>/evals/`. The `*-workspace/` folders it creates are git-ignored. `tests/` holds the validators' unit tests and `tests/acceptance/` the Mac acceptance run.

@@ -1,0 +1,19 @@
+#!/bin/sh
+# tezca-quality-hook (managed by add-validators). Fast checks on staged files; never reformats.
+root=$(git rev-parse --show-toplevel) || exit 1
+hook_dir=$(dirname "$0")
+if [ -x "$hook_dir/pre-commit.pre-tezca" ]; then
+  "$hook_dir/pre-commit.pre-tezca" "$@" || exit $?
+fi
+[ -x "$root/quality" ] || exit 0
+# The checks read files from the working tree. If a staged file also has unstaged edits, what gets
+# checked isn't what gets committed, so stop and let the developer stage or stash the rest first.
+partial=$(git diff --name-only --diff-filter=ACMR | while IFS= read -r f; do
+  git diff --cached --quiet -- "$f" || printf '%s\n' "$f"
+done)
+if [ -n "$partial" ]; then
+  echo "quality pre-commit: these files are partly staged; stage or stash the rest so the checked content is what you commit:" >&2
+  printf '%s\n' "$partial" | sed 's/^/  /' >&2
+  exit 1
+fi
+exec "$root/quality" quick --staged

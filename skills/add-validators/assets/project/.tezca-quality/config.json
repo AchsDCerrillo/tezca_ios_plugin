@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "stack": "ios",
+  "layout": {
+    "mappingConfirmed": __MAPPING_CONFIRMED__,
+    "packagesPath": "__PACKAGES_PATH__",
+    "sourcesRoot": "__PACKAGES_PATH__/Sources",
+    "testsRoot": "__PACKAGES_PATH__/Tests",
+    "appSources": ["__APP_DIR__"],
+    "featureSuffix": "Feature",
+    "compositionRoot": "AppFeature",
+    "infrastructureModules": ["Core", "Networking", "Database", "DesignSystem", "Navigation", "KMPBridge"],
+    "allowedFeatureProducts": ["FactoryKit", "GRDB", "Kingfisher", "NukeUI", "Lottie"],
+    "mode": "__MODE__",
+    "database": "__DATABASE__",
+    "kmpModule": "__KMP_MODULE__",
+    "kmpExposes": "__KMP_EXPOSES__"
+  },
+  "xcode": {
+    "project": "__XCODE_PROJECT__",
+    "testTargets": "auto",
+    "simulator": "iPhone 16",
+    "simulatorOS": "latest",
+    "destination": "",
+    "extraTestArgs": ["-collect-test-diagnostics", "never"]
+  },
+  "toolchain": {
+    "xcode": "",
+    "swiftlint": "0.65.1",
+    "swiftformat": "0.64.8",
+    "swiftSyntax": "603.0.2",
+    "muter": "v15",
+    "snapshotTesting": "1.19.7",
+    "enforceVersions": true
+  },
+  "gates": {
+    "profile": "mobile",
+    "diffCoverageMin": 70,
+    "warningsAsErrors": true,
+    "warningsScope": "own-sources",
+    "mutation": {
+      "minScore": 60,
+      "enforce": false,
+      "inCheck": false,
+      "timeoutMinutes": 60
+    },
+    "snapshots": {
+      "enabled": false,
+      "testTargetSuffix": "SnapshotTests"
+    }
+  },
+  "hooks": {
+    "maxAutoFixRounds": 2,
+    "stopTimeoutSeconds": 1500,
+    "relevantGlobs": [
+      "**/*.swift",
+      "**/Package.swift",
+      "**/Package.resolved",
+      "**/*.xcstrings",
+      "**/*.xcconfig",
+      "**/__Snapshots__/**",
+      ".tezca-quality/**",
+      ".swiftlint.yml",
+      ".swiftformat",
+      ".github/**"
+    ]
+  },
+  "cache": {
+    "enabled": true
+  },
+  "sonar": {
+    "enabled": false,
+    "note": "SonarQube Community has no native Swift analyzer. Swift is gated by this repository's own checks; do not create an empty Sonar project that would look like a PASS."
+  },
+  "protectedPaths": [
+    "quality",
+    ".tezca-quality/VERSION",
+    ".tezca-quality/bin/**",
+    ".tezca-quality/hooks/**",
+    ".tezca-quality/arch-extract/**",
+    ".tezca-quality/config.json",
+    ".tezca-quality/rules.json",
+    ".tezca-quality/exceptions.json",
+    ".tezca-quality/arch-baseline.json",
+    ".swiftlint.yml",
+    ".swiftformat",
+    ".github/workflows/**",
+    ".github/dependabot.yml",
+    ".github/CODEOWNERS",
+    "**/__Snapshots__/**"
+  ]
+}

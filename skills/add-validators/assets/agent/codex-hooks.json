@@ -1,0 +1,26 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I -B \"$(git rev-parse --show-toplevel)/.tezca-quality/hooks/agent_hook.py\" session-start --agent codex",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I -B \"$(git rev-parse --show-toplevel)/.tezca-quality/hooks/agent_hook.py\" stop --agent codex",
+            "timeout": 1800
+          }
+        ]
+      }
+    ]
+  }
+}

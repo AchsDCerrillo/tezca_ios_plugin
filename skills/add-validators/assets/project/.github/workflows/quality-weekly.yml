@@ -1,0 +1,43 @@
+# Tezca weekly quality audit (managed by the add-validators skill). Protected file.
+# Full suite on main: all tests, global coverage (informative), full mutation, all snapshots,
+# dependencies. Reports regressions as artifacts and the run summary; never merges anything.
+name: quality-weekly
+
+on:
+  schedule:
+    - cron: "__WEEKLY_CRON__"   # Sunday early morning, staggered per repository (UTC; CDMX is UTC-6)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-weekly-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  weekly:
+    name: weekly-audit
+    runs-on: __APPLE_RUNNER__
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Weekly audit
+        run: ./quality weekly
+      - name: Summary
+        if: always()
+        run: |
+          python3 -I -c 'import json; s=json.load(open("quality-reports/summary.json")); print("### weekly quality: "+s["status"]); [print("- **%s** %s %s %s" % (x["step"], x["status"], x["note"], json.dumps(x.get("metrics",{})))) for x in s["steps"]]' >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: quality-weekly-${{ github.run_id }}
+          path: |
+            quality-reports/
+            !quality-reports/**/*.xcresult
+          retention-days: 30

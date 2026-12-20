@@ -1,0 +1,7 @@
+{"warningCount": 2, "errorCount": 0,
+ "warnings": [
+  {"issueType": "Swift Compiler Warning", "message": "variable 'x' was never used",
+   "sourceURL": "file:///Users/ci/work/Kratos/Packages/Sources/NotesFeature/Data/Repository/DefaultNotesRepository.swift#EndingColumnNumber=9&EndingLineNumber=41&StartingColumnNumber=9&StartingLineNumber=41"},
+  {"issueType": "Swift Compiler Warning", "message": "deprecated API",
+   "sourceURL": "file:///Users/ci/Library/Developer/Xcode/DerivedData/x/SourcePackages/checkouts/Alamofire/Source/Session.swift#StartingLineNumber=10"}],
+ "errors": []}

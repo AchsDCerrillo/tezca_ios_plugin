@@ -1,0 +1,8 @@
+name: release
+on: { push: { tags: ['v*'] } }
+jobs:
+  ship:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: xcodebuild -project Legacy.xcodeproj -scheme Legacy archive -archivePath build/Legacy.xcarchive

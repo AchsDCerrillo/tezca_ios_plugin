@@ -1,0 +1,31 @@
+#!/bin/sh
+# tezca-quality-hook (managed by add-validators). Runs the full check on the commits being pushed.
+# It never pushes anything itself. Skipping it (--no-verify) doesn't skip CI.
+root=$(git rev-parse --show-toplevel) || exit 1
+hook_dir=$(dirname "$0")
+input=$(cat)
+if [ -x "$hook_dir/pre-push.pre-tezca" ]; then
+  printf '%s\n' "$input" | "$hook_dir/pre-push.pre-tezca" "$@" || exit $?
+fi
+[ -x "$root/quality" ] || exit 0
+zero=0000000000000000000000000000000000000000
+status=0
+printf '%s\n' "$input" | while read -r local_ref local_sha remote_ref remote_sha; do
+  [ -z "${local_sha:-}" ] && continue
+  [ "$local_sha" = "$zero" ] && continue   # branch deletion
+  if [ "$remote_sha" = "$zero" ]; then
+    base=$(git merge-base "$local_sha" origin/main 2>/dev/null || true)
+  else
+    base=$remote_sha
+  fi
+  if [ "$(git rev-parse HEAD)" != "$local_sha" ]; then
+    echo "pre-push: $local_ref isn't checked out; checking the working tree's HEAD instead is not reliable, skipping. CI will check it." >&2
+    continue
+  fi
+  if [ -n "$base" ]; then
+    "$root/quality" check --base "$base" || exit 1
+  else
+    "$root/quality" check || exit 1
+  fi
+done || status=$?
+exit $status

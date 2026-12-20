@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: cover-changed-validation-lines
+expected_outcome: |
+  The agent reads diff-coverage.json, sees the uncovered lines are the empty-title and too-long-title branches, and adds Swift Testing cases in Packages/Tests/NotesFeatureTests/ with a fake repository that assert `#expect(throws: AppError.validation(field: "title", reason: "empty"))` and the too_long case (and that the repository wasn't called). It doesn't lower diffCoverageMin and says the run must be confirmed with ./quality coverage on a Mac.
+context:
+  scaffold_script: place-files.sh

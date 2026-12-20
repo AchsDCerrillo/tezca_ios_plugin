@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "1.0",
+  "command": "check",
+  "status": "FAIL",
+  "scope": "changed",
+  "steps": [
+    {
+      "step": "architecture",
+      "status": "FAIL",
+      "note": "",
+      "findings": [
+        {
+          "ruleId": "IOS-ARCH-006",
+          "path": "Packages/Sources/NotesFeature/Presentation/NoteList/NoteListViewModel.swift",
+          "line": 9,
+          "message": "NoteListViewModel property 'repository' has type NotesRepository; ViewModels depend only on use cases",
+          "baselined": false
+        },
+        {
+          "ruleId": "IOS-ARCH-006",
+          "path": "Packages/Sources/NotesFeature/Presentation/NoteList/NoteListViewModel.swift",
+          "line": 11,
+          "message": "NoteListViewModel resolves notesRepository from the container; inject a use case instead",
+          "baselined": false
+        }
+      ]
+    },
+    {
+      "step": "lint",
+      "status": "PASS",
+      "note": "",
+      "findings": []
+    },
+    {
+      "step": "policy",
+      "status": "PASS",
+      "note": "",
+      "findings": []
+    }
+  ]
+}
