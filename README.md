@@ -99,16 +99,14 @@ claude plugin install tezca-ios-development@tezca-ios-marketplace
 ```
 Use a local path only for `user` or `local` scope: teammates won't have your path.
 
-**Update, check, or remove** (pass the same `--scope` you installed with):
+**Check or remove** (pass the same `--scope` you installed with):
 ```bash
-claude plugin marketplace update tezca-ios-marketplace                         # fetch the latest version
-claude plugin update tezca-ios-development@tezca-ios-marketplace [--scope project]
 claude plugin list                                                             # see what's installed and where
 claude plugin uninstall tezca-ios-development@tezca-ios-marketplace [--scope project]
 claude plugin marketplace remove tezca-ios-marketplace                         # optional: drop the marketplace too
 ```
 
-Restart Claude Code after installing or updating. Skills appear as `/tezca-ios-development:start-ios`, `/tezca-ios-development:make-screen`, and so on. They also trigger on their own when you describe the task.
+Restart Claude Code after installing. To get newer versions later, see [Update](#update). Skills appear as `/tezca-ios-development:start-ios`, `/tezca-ios-development:make-screen`, and so on. They also trigger on their own when you describe the task.
 
 The installer script below can do the Claude Code steps too: `./install-skills.sh --agents claude-plugin --scope user|project`.
 
@@ -134,10 +132,9 @@ cd ~/code/MyApp && git add .agents .claude && git commit -m "Add tezca-ios skill
 ```
 At project scope, every agent except Claude reads one shared copy in `.agents/skills/`.
 
-**Preview, update, uninstall:**
+**Preview or uninstall** (to update, see [Update](#update)):
 ```bash
 ./install-skills.sh --dry-run --scope user --agents all       # show what would be written
-git pull && ./install-skills.sh --scope user --agents all --yes   # update to the latest skills
 ./install-skills.sh --uninstall --scope project --agents all --project-dir ~/code/MyApp
 ```
 
@@ -154,6 +151,38 @@ Where the skills go:
 | Cursor | `.agents/skills/` | `~/.cursor/skills/` |
 
 The script only updates or removes folders it installed itself (they carry a `.tezca-ios-install` marker) and never edits agent config files.
+
+## Update
+
+### Claude Code
+
+Run both commands, in this order, then restart Claude Code:
+```bash
+claude plugin marketplace update tezca-ios-marketplace                  # 1. fetch the latest catalog
+claude plugin update tezca-ios-development@tezca-ios-marketplace        # 2. update the installed plugin
+```
+The second command alone only sees the catalog you already fetched, so it can say you're up to date when you aren't.
+
+- **Project or local scope:** run them from the root of your iOS repo and add `--scope project` or `--scope local` to the second command.
+- **Installed from a local clone:** run `git -C ~/ai-plugins/iOS-plugin pull` first.
+- **Check the result:** `claude plugin list` shows the installed version.
+
+**Still missing recent changes?** Updates are detected by version number, so `already at the latest version` also appears when the repo changed without a version bump. Reinstall to get the current content (add the `--scope` you installed with):
+```bash
+claude plugin marketplace update tezca-ios-marketplace
+claude plugin uninstall tezca-ios-development@tezca-ios-marketplace
+claude plugin install tezca-ios-development@tezca-ios-marketplace
+```
+
+### Other agents
+
+Pull the clone and run the installer again with the same scope and agents you used to install, then restart the agent:
+```bash
+cd ~/ai-plugins/iOS-plugin && git pull
+./install-skills.sh --scope user --agents codex,cursor --yes                                   # user scope
+./install-skills.sh --scope project --agents codex,cursor --project-dir ~/code/MyApp --yes     # project scope
+```
+At project scope, commit the updated skills so your team gets them too.
 
 ## Typical flow
 
@@ -174,5 +203,7 @@ The script only updates or removes folders it installed itself (they carry a `.t
 macOS with Xcode 16+ (Swift 6), an iOS 17+ simulator, and python3 for the scaffold scripts. The quality checks also need SwiftLint and SwiftFormat at the versions pinned in `.tezca-quality/config.json` (Muter for mutation testing).
 
 ## Development
+
+**Releasing an update:** raise `version` in both `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` (keep them equal) before pushing. Without a new version, `claude plugin update` won't deliver the changes to people who already have the plugin.
 
 `evals/evals.json` holds end-to-end scenarios for the skill-creator eval loop; the new skills keep theirs as case folders in `skills/<skill>/evals/`. The `*-workspace/` folders it creates are git-ignored. `tests/` holds the validators' unit tests and `tests/acceptance/` the Mac acceptance run.
